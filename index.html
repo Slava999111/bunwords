@@ -238,13 +238,20 @@ function pickVoice(lang) {
   const pool = exact.length ? exact : related;
   return pool.sort((a, b) => qualityRank(b) - qualityRank(a))[0] || null;
 }
+let currentUtterance = null; // keep a reference: Safari can drop speech if the utterance is garbage-collected
 function speak(text, lang, voice) {
   if (!("speechSynthesis" in window)) return toast("Озвучивание недоступно в этом браузере");
-  speechSynthesis.cancel();
+  if (!voices.length) loadVoices();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang; u.rate = 0.9;
-  const v = voice || pickVoice(lang); if (v) u.voice = v;
-  speechSynthesis.speak(u);
+  u.lang = lang; u.rate = 0.9; u.volume = 1;
+  const v = voice || pickVoice(lang);
+  if (v && voices.includes(v)) u.voice = v;
+  u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") toast("Не удалось озвучить. Проверьте, что iPhone не в беззвучном режиме, и выберите другой голос в «Настройках голоса».", 4000); };
+  currentUtterance = u;
+  const run = () => { try { speechSynthesis.resume(); } catch {} speechSynthesis.speak(u); };
+  // iOS Safari silently drops speak() if it comes right after cancel(), so wait a moment in that case.
+  if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(run, 120); }
+  else run();
 }
 
 /* ================= Tabs ================= */
@@ -557,6 +564,8 @@ function viewVoices() {
       <button class="spk" style="height:40px;width:40px" data-preview="${esc(v.voiceURI)}|${esc(sample)}|${code}">▶︎</button></div>`).join("") : `<div class="note">Голоса не найдены. Их можно скачать в настройках iPhone: Settings → Accessibility → Spoken Content → Voices.</div>`}</div>`;
   };
   root.innerHTML = bar("Голоса", back("#/lists", "Наборы")) + `<div class="page">
+    <div class="note" style="color:var(--text)">🔈 Если звука нет: выключите беззвучный режим (переключатель/кнопка сбоку iPhone) и прибавьте громкость — веб-приложения не говорят в беззвучном режиме.</div>
+    <div class="group"><button class="row" data-act="resetVoices"><div class="b"><div class="h" style="color:var(--tint)">Голос по умолчанию</div><div class="s">Сбросить выбранные голоса</div></div></button></div>
     <div class="note">Здесь показаны голоса, доступные на этом устройстве. Нажмите строку, чтобы выбрать голос, или ▶︎, чтобы его прослушать. Улучшенные голоса скачиваются в Settings → Accessibility → Spoken Content → Voices.</div>
     ${block("en", "englishVoice", "English", "Hello! Let's learn a new English word.", "en-US")}
     ${block("fr", "frenchVoice", "Français", "Bonjour ! Apprenons un nouveau mot français.", "fr-FR")}
@@ -658,6 +667,7 @@ document.addEventListener("click", e => {
     case "frReveal": frRevealed = !frRevealed; return render();
     case "quizNext": if (Q.index === Q.test.questions.length - 1) Q.finished = true; else Q.index++; persistQuiz(); window.scrollTo(0, 0); return viewQuiz(Q.id);
     case "quizRetry": LS.del("quiz.session." + Q.id); Q.answers = {}; Q.index = 0; Q.finished = false; return viewQuiz(Q.id);
+    case "resetVoices": LS.del("englishVoice"); LS.del("frenchVoice"); toast("Голоса сброшены"); return render();
     case "clearReview": if (confirm("Очистить список ошибок?")) { S.review = []; saveKV(); T = null; render(); } return;
   }
 });
