@@ -238,6 +238,26 @@ function pickVoice(lang) {
   const pool = exact.length ? exact : related;
   return pool.sort((a, b) => qualityRank(b) - qualityRank(a))[0] || null;
 }
+/* iPhone silent switch: ask Safari to treat this app's sound like a media player (iOS 17+),
+   and play a tiny silent clip first so the audio session switches to "playback". */
+function silentClipURL() {
+  const rate = 8000, n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+const unlockAudio = (() => {
+  let el = null;
+  return () => {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+    try {
+      if (!el) { el = new Audio(silentClipURL()); el.setAttribute("playsinline", ""); el.volume = 0.01; }
+      el.currentTime = 0; el.play().catch(() => {});
+    } catch {}
+  };
+})();
 let currentUtterance = null; // keep a reference: Safari can drop speech if the utterance is garbage-collected
 function speak(text, lang, voice) {
   if (!("speechSynthesis" in window)) return toast("Озвучивание недоступно в этом браузере");
@@ -248,6 +268,7 @@ function speak(text, lang, voice) {
   if (v && voices.includes(v)) u.voice = v;
   u.onerror = e => { if (e.error !== "interrupted" && e.error !== "canceled") toast("Не удалось озвучить. Проверьте, что iPhone не в беззвучном режиме, и выберите другой голос в «Настройках голоса».", 4000); };
   currentUtterance = u;
+  unlockAudio();
   const run = () => { try { speechSynthesis.resume(); } catch {} speechSynthesis.speak(u); };
   // iOS Safari silently drops speak() if it comes right after cancel(), so wait a moment in that case.
   if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(run, 120); }
@@ -564,7 +585,7 @@ function viewVoices() {
       <button class="spk" style="height:40px;width:40px" data-preview="${esc(v.voiceURI)}|${esc(sample)}|${code}">▶︎</button></div>`).join("") : `<div class="note">Голоса не найдены. Их можно скачать в настройках iPhone: Settings → Accessibility → Spoken Content → Voices.</div>`}</div>`;
   };
   root.innerHTML = bar("Голоса", back("#/lists", "Наборы")) + `<div class="page">
-    <div class="note" style="color:var(--text)">🔈 Если звука нет: выключите беззвучный режим (переключатель/кнопка сбоку iPhone) и прибавьте громкость — веб-приложения не говорят в беззвучном режиме.</div>
+    <div class="note" style="color:var(--text)">🔈 Если звука нет: прибавьте громкость. Если не помогает — выключите беззвучный режим (переключатель или кнопка сбоку iPhone): на старых версиях iOS веб-приложения в нём молчат.</div>
     <div class="group"><button class="row" data-act="resetVoices"><div class="b"><div class="h" style="color:var(--tint)">Голос по умолчанию</div><div class="s">Сбросить выбранные голоса</div></div></button></div>
     <div class="note">Здесь показаны голоса, доступные на этом устройстве. Нажмите строку, чтобы выбрать голос, или ▶︎, чтобы его прослушать. Улучшенные голоса скачиваются в Settings → Accessibility → Spoken Content → Voices.</div>
     ${block("en", "englishVoice", "English", "Hello! Let's learn a new English word.", "en-US")}
