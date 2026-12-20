@@ -1,0 +1,600 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BunExam">
+<meta name="theme-color" content="#EEF1F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10151B" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Тренажёр Entrance Exam · электрик и Millwright</title>
+<meta name="claude:search" content="Тренажёр для подготовки к Alberta trade entrance exam (Exam 5 — электрик, Exam 4 — Millwright). Задачи на английском с переводом на русский, разбором решения по шагам и полным правилом к каждой задаче. Разделы Science, математика и Millwright, генератор задач, статистика по темам и справочник правил.">
+<style>
+/* Layout: one working column — readout bar (like a meter display), topic chips, question card, per-topic gauge grid */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#16202B; --muted:#5B6877; --line:#D3DAE2;
+  --accent:#C77700; --accent-ink:#FFFFFF; --wire:#1E5AA8;
+  --ok:#1F8A4C; --ok-bg:#E3F4EA; --bad:#C2362B; --bad-bg:#FBE7E5;
+  --lcd:#1B2A22; --lcd-ink:#B8F2C8; --chip:#E3E8EE;
+  --f-display:"Avenir Next Condensed","Arial Narrow",-apple-system,sans-serif;
+  --f-body:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --f-mono:ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151B; --panel:#18202A; --ink:#E6ECF2; --muted:#93A1B1; --line:#2A3542;
+  --accent:#F0A12A; --accent-ink:#1A1205; --wire:#7FB0F0;
+  --ok:#5BD08D; --ok-bg:#16301F; --bad:#FF7A6E; --bad-bg:#3A1C1A;
+  --lcd:#0B140F; --lcd-ink:#9BEFB5; --chip:#222C38; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151B; --panel:#18202A; --ink:#E6ECF2; --muted:#93A1B1; --line:#2A3542;
+  --accent:#F0A12A; --accent-ink:#1A1205; --wire:#7FB0F0;
+  --ok:#5BD08D; --ok-bg:#16301F; --bad:#FF7A6E; --bad-bg:#3A1C1A;
+  --lcd:#0B140F; --lcd-ink:#9BEFB5; --chip:#222C38; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.01em}
+h1 span{color:var(--accent)}
+.lead{color:var(--muted);margin:0;max-width:62ch}
+/* readout */
+.readout{background:var(--lcd);color:var(--lcd-ink);border-radius:10px;padding:12px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-family:var(--f-mono)}
+.readout div{display:flex;flex-direction:column;min-width:0}
+.readout b{font-size:clamp(20px,5vw,28px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.readout small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+/* controls */
+.modes{display:flex;gap:6px;flex-wrap:wrap}
+.mode{font:600 14px var(--f-body);border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;border-radius:8px;cursor:pointer}
+.mode[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.level{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.level .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.note b{color:var(--ink)}
+.deepTag{color:var(--accent)}
+.chip{font:500 13px var(--f-body);border:0;background:var(--chip);color:var(--ink);padding:7px 11px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--wire);color:var(--panel)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* card */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--f-mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
+.tag{color:var(--wire);text-transform:uppercase}
+.q{font-size:clamp(18px,4.4vw,21px);font-weight:600;line-height:1.4;margin:0}
+.ru{color:var(--muted);font-size:14px;margin:0;font-style:italic}
+.ru[hidden]{display:none}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;font:500 16px var(--f-body);color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:9px;padding:12px 14px;cursor:pointer;min-width:0}
+.opt .l{font-family:var(--f-mono);font-weight:700;color:var(--muted);flex:none}
+.opt span:last-child{min-width:0;overflow-wrap:anywhere}
+.opt:hover:not([disabled]){border-color:var(--wire)}
+.opt[disabled]{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.ok .l{color:var(--ok)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.bad .l{color:var(--bad)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.ghost{font:500 14px var(--f-body);background:transparent;border:1.5px dashed var(--line);color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer}
+.hint{font-family:var(--f-mono);font-size:14px;background:var(--chip);border-radius:8px;padding:10px 12px;overflow-x:auto}
+.verdict{font-family:var(--f-display);font-size:22px;letter-spacing:.02em}
+.verdict.ok{color:var(--ok)} .verdict.bad{color:var(--bad)}
+.expl{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.expl p{margin:0}
+.expl .fx{font-family:var(--f-mono);font-size:14px;color:var(--wire)}
+.next{align-self:flex-end;font:600 15px var(--f-body);background:var(--accent);color:var(--accent-ink);border:0;border-radius:9px;padding:12px 20px;cursor:pointer}
+.empty{color:var(--muted);text-align:center;padding:20px 8px}
+/* gauges */
+h2{font-family:var(--f-display);font-weight:500;font-size:22px;margin:0}
+.gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.g{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.g .n{font-size:13px;font-weight:600}
+.g .bar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden}
+.g .bar i{display:block;height:100%;background:var(--wire)}
+.g .s{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.reset{font:500 13px var(--f-body);background:none;border:0;color:var(--bad);cursor:pointer;padding:0}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .2s}.opt{transition:background .15s,border-color .15s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Alberta Entrance Exam · Electrician (Exam 5) · Millwright (Exam 4)</div>
+    <h1>Тренажёр <span>Entrance Exam</span></h1>
+    <p class="lead">Всё на английском, как на экзамене. После ответа — подробное решение по шагам и полное правило (суть, формулы, примеры, ошибки). Кнопка «Перевод на русский» есть у вопроса, решения и правила.</p>
+  </header>
+  <div class="note"><span><b>По официальному study guide:</b> 100 вопросов, проходной балл 70%. <b>Exam 5 (электрик):</b> 48 математика, 35 Science, 17 чтение. <b>Exam 4 (Millwright):</b> 33 математика, 45 Science, 22 чтение.</span><span>Раздел «Millwright» — практические задачи по профессии (передачи, микрометр, крепёж, гидравлика, подшипники, такелаж). На вступительном экзамене их напрямую нет, но они пригодятся на учёбе и в работе.</span>
+  <span>Science там базовый: единицы и перевод, состояния вещества, газы, плотность и плавучесть, расширение при нагреве, энергия и трение, рычаги, закон Ома, последовательные и параллельные цепи. Уровень «База» — именно это.</span></div>
+
+  <div class="readout" aria-live="polite">
+    <div><small>Верно</small><b id="rCorrect">0</b></div>
+    <div><small>Точность</small><b id="rAcc">—</b></div>
+    <div><small>Серия</small><b id="rStreak">0</b></div>
+  </div>
+
+  <div class="modes" role="group" aria-label="Режим">
+    <button class="mode" id="m-bank" aria-pressed="true">Банк задач</button>
+    <button class="mode" id="m-gen" aria-pressed="false">Генератор</button>
+    <button class="mode" id="m-wrong" aria-pressed="false">Мои ошибки</button>
+  </div>
+  <div class="level" role="group" aria-label="Уровень">
+    <span class="eyebrow">Уровень</span>
+    <button class="chip" id="lv-base" aria-pressed="true">База — как в study guide</button>
+    <button class="chip" id="lv-all" aria-pressed="false">+ углублённо</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Темы"></div>
+
+  <section class="card" id="card" aria-live="polite"></section>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2>Прогресс по темам</h2>
+    <div class="gauges" id="gauges"></div>
+    <div class="foot"><span>Статистика хранится только в этом браузере.</span><button class="reset" id="reset">Сбросить статистику</button></div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2>Справочник правил</h2>
+    <p class="lead" style="margin:0">Все правила в одном месте: нажмите, чтобы раскрыть.</p>
+    <div class="ref" id="ruleRef"></div>
+  </section>
+</div>
+
+<script>
+const TOPICS = {
+  units:"Единицы и перевод", matter:"Вещество и химия",
+  elec:"Закон Ома и мощность", circ:"Цепи и приборы", mag:"Магнетизм, AC, трансформаторы", safe:"Безопасность",
+  mech:"Силы и движение", work:"Энергия и механизмы", heat:"Тепло", fluid:"Жидкости и давление", wave:"Волны и свет"
+};
+// [topic, question EN, перевод RU, options, correct index, объяснение RU, formula]
+const BANK = [
+["elec","A 120 V circuit has a resistance of 40 Ω. What is the current?","Цепь 120 V, сопротивление 40 Ω. Какой ток?",["3 A","4 800 A","0.33 A","160 A"],0,"Закон Ома: I = V/R = 120 ÷ 40 = 3 A. Ответ 4800 — если перемножить, 0.33 — если разделить наоборот.","I = V / R"],
+["elec","6 A flows through a 20 Ω resistor. What is the voltage across it?","Через резистор 20 Ω течёт 6 A. Какое напряжение?",["3.33 V","26 V","120 V","0.3 V"],2,"V = I × R = 6 × 20 = 120 V.","V = I × R"],
+["elec","A 12 V lamp draws 0.5 A. What is its resistance?","Лампа 12 V потребляет 0.5 A. Её сопротивление?",["6 Ω","24 Ω","12.5 Ω","0.04 Ω"],1,"R = V/I = 12 ÷ 0.5 = 24 Ω. Деление на 0.5 = умножение на 2.","R = V / I"],
+["elec","A 240 V heater draws 10 A. What is its power?","Нагреватель 240 V потребляет 10 A. Мощность?",["24 W","2 400 W","250 W","24 000 W"],1,"P = V × I = 240 × 10 = 2400 W = 2.4 kW.","P = V × I"],
+["elec","A 600 W appliance operates on 120 V. How much current does it draw?","Прибор 600 W работает от 120 V. Какой ток?",["5 A","0.2 A","72 000 A","720 A"],0,"I = P/V = 600 ÷ 120 = 5 A.","I = P / V"],
+["elec","A current of 3 A flows through 50 Ω. How much power is dissipated?","Ток 3 A через 50 Ω. Какая мощность выделяется?",["150 W","450 W","16.7 W","53 W"],1,"P = I²R = 3² × 50 = 9 × 50 = 450 W. Ошибка-ловушка 150 W — забыли возвести ток в квадрат.","P = I² × R"],
+["elec","What is the resistance of a 60 W, 120 V lamp?","Сопротивление лампы 60 W, 120 V?",["2 Ω","240 Ω","0.5 Ω","7 200 Ω"],1,"R = V²/P = 120² ÷ 60 = 14 400 ÷ 60 = 240 Ω.","R = V² / P"],
+["elec","If the voltage across a resistor doubles, the power it uses:","Если напряжение на резисторе удвоить, мощность:",["doubles","halves","quadruples","stays the same"],2,"P = V²/R: напряжение в квадрате. 2² = 4 → мощность растёт в 4 раза.","P = V² / R"],
+["elec","A current of 2 mA flows through a 10 kΩ resistor. What is the voltage?","Ток 2 mA через резистор 10 kΩ. Напряжение?",["20 V","0.2 V","5 V","20 000 V"],0,"Переводим приставки: 2 mA = 0.002 A, 10 kΩ = 10 000 Ω. V = 0.002 × 10 000 = 20 V.","V = I × R; m = 10⁻³, k = 10³"],
+["elec","A 1 000 W heater is rated for 240 V. What power does it produce on 120 V?","Нагреватель 1000 W рассчитан на 240 V. Какая мощность при 120 V?",["500 W","250 W","1 000 W","2 000 W"],1,"Сопротивление не меняется: R = 240²/1000 = 57.6 Ω. P = 120²/57.6 = 250 W. Напряжение вдвое меньше → мощность в 4 раза меньше.","P = V² / R"],
+["elec","A 1 500 W kettle is used on a 120 V circuit. The current is:","Чайник 1500 W на цепи 120 V. Ток:",["12.5 A","0.08 A","180 A","1 620 A"],0,"I = P/V = 1500 ÷ 120 = 12.5 A — близко к пределу 15-амперной цепи.","I = P / V"],
+["elec","Which of the following is a unit of energy?","Какая из единиц — единица энергии?",["watt","kilowatt-hour","volt","ampere"],1,"kWh = kW × h — это энергия. Watt — мощность (скорость расхода энергии), volt — напряжение, ampere — ток.","E = P × t"],
+["elec","A 2 kW heater operates for 3 hours. How much energy does it use?","Нагреватель 2 kW работает 3 часа. Сколько энергии?",["0.67 kWh","6 kWh","5 kWh","6 000 kWh"],1,"E = P × t = 2 kW × 3 h = 6 kWh.","E = P × t"],
+["elec","400 kWh of electricity costs $0.11 per kWh. The total cost is:","400 kWh по $0.11 за kWh. Сколько стоит?",["$4.40","$44.00","$36.36","$440"],1,"Cost = 400 × 0.11 = $44.00.","Cost = kWh × rate"],
+["elec","A 150 W refrigerator runs 10 h per day for 30 days at $0.14/kWh. The cost is:","Холодильник 150 W, 10 ч в день, 30 дней, $0.14/kWh. Стоимость?",["$63.00","$6.30","$0.63","$21.00"],1,"E = 0.15 kW × 10 h × 30 = 45 kWh. 45 × 0.14 = $6.30. Сначала переводим W в kW!","E = P × t; Cost = kWh × rate"],
+["elec","A 100 W bulb operates for 1 minute. How many joules does it use?","Лампа 100 W работает 1 минуту. Сколько джоулей?",["100 J","6 000 J","1.67 J","360 000 J"],1,"1 W = 1 J/s. 1 minute = 60 s. E = 100 × 60 = 6000 J.","E = P × t (W × s = J)"],
+["elec","A meter read 34 567 kWh last month and 35 289 kWh this month. Energy used:","Счётчик показывал 34 567 kWh, теперь 35 289 kWh. Расход:",["722 kWh","69 856 kWh","35 289 kWh","1 722 kWh"],0,"Расход = новое показание − старое = 35 289 − 34 567 = 722 kWh.","Δ = new − old"],
+["elec","If the length of a wire is doubled, its resistance:","Если длину провода удвоить, сопротивление:",["halves","doubles","stays the same","quadruples"],1,"Сопротивление прямо пропорционально длине: в 2 раза длиннее → в 2 раза больше R.","R = ρL / A"],
+["elec","Which wire gauge is the thickest?","Какой калибр провода самый толстый?",["14 AWG","12 AWG","10 AWG","18 AWG"],2,"В системе AWG чем меньше номер, тем толще провод. 10 AWG толще 12 и 14.","AWG: меньше номер → толще"],
+["elec","Which material is the best electrical conductor?","Какой материал — лучший проводник?",["glass","silver","rubber","dry wood"],1,"Серебро — лучший проводник, затем медь. Стекло, резина, сухое дерево — изоляторы.",""],
+["elec","Which particle carries a negative charge?","Какая частица имеет отрицательный заряд?",["proton","neutron","electron","nucleus"],2,"Electron (электрон) — отрицательный, proton — положительный, neutron — без заряда.",""],
+["elec","Conventional current is said to flow:","Условный (conventional) ток течёт:",["from − to +","from + to −","both ways at once","only in AC circuits"],1,"Условное направление — от плюса к минусу. Электроны (electron flow) движутся наоборот, от − к +.",""],
+["elec","As the temperature of a metal conductor increases, its resistance:","Когда температура металлического проводника растёт, сопротивление:",["decreases","increases","stays the same","becomes zero"],1,"Атомы колеблются сильнее, электроны чаще сталкиваются с ними (collision model) → сопротивление растёт.",""],
+["elec","The watt is a unit of:","Ватт — единица:",["energy","charge","rate of energy transfer","resistance"],2,"Watt = joule per second — скорость передачи энергии (мощность). Энергия — joule или kWh.","1 W = 1 J/s"],
+["elec","On a graph of voltage (y) against current (x) for a resistor, the slope equals:","На графике V (ось y) от I (ось x) для резистора наклон равен:",["power","resistance","energy","conductance squared"],1,"Slope = rise/run = ΔV/ΔI = R (закон Ома). Прямая через (0,0) — резистор подчиняется закону Ома.","R = V / I"],
+
+["circ","Resistors of 5 Ω, 15 Ω and 20 Ω are in series. The total resistance is:","Резисторы 5, 15 и 20 Ω последовательно. Общее сопротивление:",["40 Ω","2.7 Ω","13.3 Ω","1 500 Ω"],0,"Series: R<sub>T</sub> = 5 + 15 + 20 = 40 Ω — просто складываем.","R<sub>T</sub> = R₁ + R₂ + R₃"],
+["circ","A 20 Ω and a 30 Ω resistor are in parallel. The total resistance is:","20 Ω и 30 Ω параллельно. Общее сопротивление:",["50 Ω","12 Ω","25 Ω","10 Ω"],1,"Product over sum: (20 × 30)/(20 + 30) = 600/50 = 12 Ω. Меньше наименьшего (20) — так и должно быть.","R<sub>T</sub> = R₁R₂ / (R₁ + R₂)"],
+["circ","Four 100 Ω resistors are connected in parallel. Total resistance:","Четыре резистора по 100 Ω параллельно. Общее сопротивление:",["400 Ω","25 Ω","100 Ω","0.04 Ω"],1,"n одинаковых в параллели: R/n = 100/4 = 25 Ω.","R<sub>T</sub> = R / n"],
+["circ","In a parallel circuit, which quantity is the same for every branch?","В параллельной цепи что одинаково для всех ветвей?",["current","resistance","voltage","power"],2,"Каждая ветвь подключена прямо к источнику → напряжение одинаковое. Токи делятся.","V<sub>T</sub> = V₁ = V₂"],
+["circ","A 12 V series circuit has R<sub>T</sub> = 6 Ω. One resistor is 2 Ω. The voltage across it is:","Последовательная цепь 12 V, R<sub>T</sub> = 6 Ω, один резистор 2 Ω. Напряжение на нём:",["2 V","4 V","6 V","8 V"],1,"I = 12/6 = 2 A (одинаковый везде). V = I × R = 2 × 2 = 4 V.","I = V/R<sub>T</sub>; V₁ = I × R₁"],
+["circ","Branch currents in a parallel circuit are 2 A, 3.5 A and 0.5 A. The total current is:","Токи ветвей 2 A, 3.5 A и 0.5 A. Общий ток:",["2 A","3.5 A","6 A","0.5 A"],2,"В параллели общий ток — сумма токов ветвей: 2 + 3.5 + 0.5 = 6 A.","I<sub>T</sub> = I₁ + I₂ + I₃"],
+["circ","Adding another branch to a parallel circuit makes the total current:","Если добавить ещё одну ветвь в параллельную цепь, общий ток:",["increase","decrease","stay the same","become zero"],0,"Новая ветвь — ещё один путь → R<sub>T</sub> уменьшается → общий ток растёт. Поэтому много приборов перегружают цепь.",""],
+["circ","Three 1.5 V cells are connected in series. The total voltage is:","Три элемента по 1.5 V последовательно. Общее напряжение:",["1.5 V","3 V","4.5 V","0.5 V"],2,"В последовательном соединении напряжения складываются: 3 × 1.5 = 4.5 V.",""],
+["circ","A 10 Ω resistor is in series with two 10 Ω resistors in parallel. R<sub>T</sub> =","10 Ω последовательно с двумя параллельными по 10 Ω. R<sub>T</sub> =",["30 Ω","15 Ω","20 Ω","5 Ω"],1,"Сначала параллельная группа: 10/2 = 5 Ω. Потом последовательно: 10 + 5 = 15 Ω.",""],
+["circ","4 Ω is in series with (6 Ω ∥ 12 Ω) on a 24 V source. The total current is:","4 Ω последовательно с (6 Ω ∥ 12 Ω), источник 24 V. Общий ток:",["1 A","3 A","6 A","1.1 A"],1,"6 ∥ 12 = 72/18 = 4 Ω. R<sub>T</sub> = 4 + 4 = 8 Ω. I = 24/8 = 3 A.",""],
+["circ","In a series string of lights, one bulb burns out (opens). The other bulbs:","В последовательной гирлянде одна лампа сгорела. Остальные:",["get brighter","get dimmer","go out","are unaffected"],2,"В последовательной цепи один путь: обрыв в любом месте останавливает ток во всей цепи.",""],
+["circ","An ammeter must be connected:","Амперметр подключают:",["in parallel with the load","in series with the load","across the source","with power off"],1,"Весь ток должен пройти через прибор → последовательно. Амперметр в параллели = короткое замыкание через прибор.",""],
+["circ","A good voltmeter has:","Хороший вольтметр имеет:",["very low resistance","very high resistance","zero resistance","a built-in fuse instead of resistance"],1,"Вольтметр подключают параллельно; большое сопротивление — чтобы он почти не забирал ток и не менял цепь.",""],
+["circ","A short circuit causes:","Короткое замыкание вызывает:",["very low current","very high current","no current","higher resistance"],1,"Ток обходит нагрузку по пути с почти нулевым R. I = V/R → огромный ток, нагрев, срабатывает автомат.","I = V / R"],
+["circ","Two identical bulbs connected in parallel, compared with in series on the same battery, are:","Две одинаковые лампы параллельно, по сравнению с последовательным подключением к той же батарее:",["dimmer","brighter","the same","off"],1,"В параллели каждая лампа получает полное напряжение; в последовательной — только половину. Значит параллельно ярче.",""],
+["circ","Two identical batteries connected in parallel provide:","Две одинаковые батареи параллельно дают:",["double voltage","the same voltage, but last longer","half the voltage","no current"],1,"Параллельно: напряжение то же, но запас энергии (ёмкость) больше — работают дольше.",""],
+["circ","Receptacles and lights in a house are wired:","Розетки и освещение в доме подключены:",["in series","in parallel","in series-parallel only","to DC"],1,"Параллельно: каждый прибор получает полные 120 V и работает независимо от других.",""],
+["circ","Resistance should be measured with an ohmmeter:","Сопротивление омметром измеряют:",["with the power on","with the power off","only on AC circuits","using a clamp meter"],1,"У омметра своя батарейка. Внешнее напряжение испортит прибор и даст неверный результат.",""],
+["circ","Which switch allows one light to be controlled from two locations?","Какой выключатель управляет лампой из двух мест?",["SPST","3-way","normally closed push button","limit switch"],1,"Пара 3-way switches (проходные выключатели) — классика для лестниц и коридоров.",""],
+["circ","6 Ω and 3 Ω are in parallel on 12 V. The current through the 3 Ω resistor is:","6 Ω и 3 Ω параллельно на 12 V. Ток через 3 Ω:",["2 A","4 A","6 A","1.33 A"],1,"В параллели напряжение на каждой ветви 12 V. I = 12/3 = 4 A (через 6 Ω — 2 A; общий 6 A).",""],
+
+["mag","Like magnetic poles:","Одноимённые магнитные полюса:",["attract","repel","cancel each other","have no effect"],1,"N–N и S–S отталкиваются (repel); N–S притягиваются (attract).",""],
+["mag","Which change makes an electromagnet stronger?","Что делает электромагнит сильнее?",["fewer turns of wire","less current","adding an iron core","using a copper core"],2,"Сильнее: больше ток, больше витков, железный сердечник. Медь не магнитится.",""],
+["mag","A current is induced in a coil when:","Ток в катушке индуцируется, когда:",["a magnet rests inside it","a magnet moves into or out of it","the coil is made of iron","a DC current flows nearby"],1,"Индукция требует движения или изменения магнитного поля. Неподвижный магнит тока не создаёт.",""],
+["mag","An electric motor converts:","Электродвигатель превращает:",["mechanical to electrical energy","electrical to mechanical energy","heat to electrical energy","chemical to electrical energy"],1,"Мотор: электрическая → механическая. Генератор — наоборот.",""],
+["mag","In a DC motor, the part that reverses the current in the coil every half turn is the:","В DC-моторе направление тока в катушке каждые пол-оборота меняет:",["slip ring","commutator","brush","field magnet"],1,"Commutator (коллектор, разрезное кольцо). Slip rings — у AC-генератора, brushes передают ток.",""],
+["mag","A transformer has 100 primary turns and 1 000 secondary turns. Primary voltage is 12 V. Secondary voltage:","Трансформатор: 100 витков первичной, 1000 вторичной, Vp = 12 V. Vs =",["1.2 V","120 V","1 200 V","12 V"],1,"Vs = Vp × Ns/Np = 12 × 1000/100 = 120 V. Повышающий (step-up).","Vs / Vp = Ns / Np"],
+["mag","A step-down transformer:","Понижающий трансформатор:",["increases voltage and current","decreases voltage and increases current","increases power","works on DC"],1,"Мощность (почти) сохраняется: напряжение ↓ — ток ↑. На DC трансформатор не работает.","Vp·Ip = Vs·Is"],
+["mag","The main advantage of AC over DC for power distribution is that:","Главное преимущество AC над DC для распределения энергии:",["AC is completely safe","AC voltage is easily changed with transformers","AC electrons move faster","AC has no losses"],1,"Трансформатор повышает напряжение для передачи (меньше ток → меньше потерь I²R) и понижает у потребителя.",""],
+["mag","The peak voltage of a 120 V (RMS) household supply is about:","Пиковое напряжение бытовой сети 120 V (RMS) примерно:",["85 V","120 V","170 V","240 V"],2,"V<sub>peak</sub> = 1.414 × V<sub>RMS</sub> = 1.414 × 120 ≈ 170 V.","V<sub>peak</sub> = √2 × V<sub>RMS</sub>"],
+["mag","What is the period of 60 Hz alternating current?","Каков период переменного тока 60 Hz?",["60 s","0.0167 s","0.6 s","3 600 s"],1,"T = 1/f = 1/60 ≈ 0.0167 s.","T = 1 / f"],
+["mag","A transformer: 2 000 primary turns, 100 secondary turns, 2 400 V primary. The secondary load draws 30 A. The primary current is:","Трансформатор 2000 : 100 витков, Vp = 2400 V, вторичный ток 30 A. Первичный ток:",["600 A","1.5 A","30 A","15 A"],1,"Vs = 2400 × 100/2000 = 120 V. P = 120 × 30 = 3600 W. Ip = 3600/2400 = 1.5 A (или Ip = Is × Ns/Np).","Is / Ip = Np / Ns"],
+["mag","A transformer will NOT work on steady DC because:","Трансформатор НЕ работает на постоянном токе, потому что:",["DC voltage is too low","the magnetic field does not change","DC has no current","iron cores block DC"],1,"Индукция во вторичной обмотке требует меняющегося магнитного поля. От DC поле постоянно.",""],
+["mag","Outside a bar magnet, magnetic field lines go:","Снаружи полосового магнита силовые линии идут:",["from S to N","from N to S","in circles around the middle","nowhere"],1,"Снаружи — от N к S, внутри магнита — от S к N. Гуще всего у полюсов.",""],
+["mag","Which material is strongly attracted by a magnet?","Какой материал сильно притягивается магнитом?",["copper","aluminum","iron","plastic"],2,"Ferromagnetic: железо, сталь, никель, кобальт. Медь и алюминий не притягиваются.",""],
+["mag","Which change increases the current induced by a magnet moving through a coil?","Что увеличит индуцированный ток при движении магнита в катушке?",["moving the magnet more slowly","using fewer turns","moving the magnet faster","using a weaker magnet"],2,"Ток больше при: более быстром движении, более сильном магните, большем числе витков.",""],
+["mag","A simple wet cell is made with:","Простой жидкостный элемент делают из:",["two identical metals in air","two different metals in an electrolyte","a magnet and a coil","one metal in water"],1,"Нужны два РАЗНЫХ металла (electrodes) и электролит (кислота или раствор соли).",""],
+["mag","A thermocouple converts:","Термопара превращает:",["light into electricity","heat into electricity","motion into electricity","electricity into heat"],1,"Два разных металла, спаянные концами; нагрев спая даёт напряжение (thermoelectric effect).",""],
+["mag","A 12 V lead-acid car battery contains how many 2 V cells in series?","Сколько элементов по 2 V в автомобильном аккумуляторе 12 V?",["2","4","6","12"],2,"12 ÷ 2 = 6 элементов последовательно.",""],
+["mag","Which type of battery is rechargeable?","Какой аккумулятор перезаряжаемый?",["alkaline AA","zinc-carbon","lithium-ion","all of them"],2,"Li-ion, lead-acid, NiMH — secondary (rechargeable). Alkaline и zinc-carbon — одноразовые (primary).",""],
+["mag","A photovoltaic cell converts:","Солнечный элемент превращает:",["heat into light","light into electricity","electricity into light","motion into electricity"],1,"Photovoltaic (solar) cell: свет → электричество за счёт фотоэлектрического эффекта.",""],
+["mag","Which field can only attract, never repel?","Какое поле может только притягивать?",["electric","magnetic","gravitational","all fields"],2,"Гравитационное поле масс — только притяжение. Электрическое и магнитное — и притяжение, и отталкивание.",""],
+["mag","In an AC circuit, electrons:","В цепи переменного тока электроны:",["move steadily in one direction","vibrate back and forth","stop moving","travel at the speed of light"],1,"AC: электроны колеблются туда-обратно 60 раз в секунду, а электрическое поле меняет направление.",""],
+["mag","100 kW is sent over a line with 2 Ω resistance at 1 000 V. The power lost in the line is:","100 kW передают по линии 2 Ω при 1000 V. Потери в линии:",["200 W","2 kW","20 kW","100 kW"],2,"I = P/V = 100 000/1000 = 100 A. Потери I²R = 100² × 2 = 20 000 W = 20 kW. При 10 000 V было бы всего 200 W.","P<sub>loss</sub> = I² × R"],
+
+["safe","What actually causes injury in an electric shock?","Что на самом деле причиняет вред при ударе током?",["voltage alone","current through the body","resistance","frequency"],1,"Вредит ток через тело. Напряжение лишь создаёт этот ток (I = V/R).",""],
+["safe","Why is a shock more dangerous with wet skin?","Почему удар током опаснее при мокрой коже?",["skin resistance is higher","skin resistance is lower","the voltage rises","current decreases"],1,"Мокрая кожа — меньше сопротивление → по закону Ома ток через тело больше.","I = V / R"],
+["safe","Which power source is safest for classroom experiments?","Какой источник безопаснее для опытов в классе?",["120 V outlet","240 V dryer outlet","small dry-cell battery","car alternator"],2,"Маленькие батарейки — низкое напряжение. Но и с ними избегайте коротких замыканий: провода греются.",""],
+["safe","A GFCI receptacle is required near:","Розетка с GFCI (УЗО) требуется рядом с:",["bedroom closets","bathroom sinks","attic lights only","the electrical panel only"],1,"GFCI ставят там, где есть вода: ванные, кухни, улица, гаражи.",""],
+["safe","Replacing a blown 15 A fuse with a 30 A fuse is:","Заменить сгоревший предохранитель 15 A на 30 A:",["acceptable","dangerous","more efficient","required by code"],1,"Провод рассчитан на 15 A. Предохранитель 30 A не сработает вовремя — провод перегреется, возможен пожар.",""],
+["safe","A GFCI typically trips when the leakage current reaches about:","GFCI обычно срабатывает при утечке около:",["5 mA","5 A","15 A","50 A"],0,"Около 5 mA — намного ниже опасного уровня для сердца (50–100 mA).",""],
+["safe","A person touches 120 V with wet hands (body resistance 1 000 Ω). The current is:","Человек касается 120 V мокрыми руками (сопротивление тела 1000 Ω). Ток:",["0.12 mA","12 mA","120 mA","1 200 mA"],2,"I = 120/1000 = 0.12 A = 120 mA — смертельно опасный уровень (выше 50–100 mA).","I = V / R"],
+["safe","Before touching a conductor that should be de-energized, a worker must:","Перед тем как коснуться проводника, который должен быть отключён, работник должен:",["trust the breaker label","test it with a meter verified on a known live source","wait 5 minutes","ask a co-worker"],1,"Live–dead–live: проверить прибор на рабочем источнике, проверить цепь, снова проверить прибор.",""],
+["safe","Which is a sign of unsafe electrical equipment?","Что является признаком опасного оборудования?",["a CSA label","frayed or cracked insulation","a three-prong plug","a double-insulated symbol"],1,"Повреждённая изоляция, оголённые провода, отломанный заземляющий штырь, следы перегрева — опасно.",""],
+["safe","The device that protects against both overload and short circuit and can be reset is a:","Устройство, защищающее от перегрузки и КЗ, которое можно включить снова:",["fuse","circuit breaker","switch","transformer"],1,"Circuit breaker (автомат) можно включить снова. Fuse (предохранитель) — одноразовый.",""],
+
+["mech","An object has a mass of 70 kg on Earth. On the Moon its mass is:","Масса тела на Земле 70 kg. На Луне его масса:",["70 kg","11.7 kg","420 kg","686 N"],0,"Масса не зависит от места. Меняется вес (сила тяжести) — на Луне примерно в 6 раз меньше.",""],
+["mech","What is the weight of a 20 kg object on Earth? (g = 9.81 m/s²)","Каков вес тела 20 kg на Земле?",["20 N","196 N","2.04 N","200 kg"],1,"W = m × g = 20 × 9.81 = 196.2 N. Вес — это сила, в ньютонах.","W = m × g"],
+["mech","Which quantity is a vector?","Какая величина — вектор?",["speed","mass","displacement","time"],2,"Вектор имеет направление: displacement (перемещение), velocity, force, acceleration.",""],
+["mech","A 1 500 kg car has a net force of 4 500 N. Its acceleration is:","Автомобиль 1500 kg, равнодействующая сила 4500 N. Ускорение:",["3 m/s²","0.33 m/s²","6 750 000 m/s²","6 000 m/s²"],0,"a = F/m = 4500 ÷ 1500 = 3 m/s².","F = m × a"],
+["mech","A car goes from 0 to 30 m/s in 6 s. Its acceleration is:","Автомобиль разгоняется с 0 до 30 m/s за 6 s. Ускорение:",["180 m/s²","5 m/s²","0.2 m/s²","36 m/s²"],1,"a = Δv/t = (30 − 0)/6 = 5 m/s².","a = (v<sub>f</sub> − v<sub>i</sub>) / t"],
+["mech","Passengers lurch forward when a bus stops suddenly. This is explained by Newton's:","Пассажиров бросает вперёд при резком торможении автобуса. Это закон Ньютона:",["first law","second law","third law","law of gravitation"],0,"Первый закон — инерция: тело продолжает двигаться, пока сила его не остановит.",""],
+["mech","What is the momentum of a 2 kg ball moving at 5 m/s?","Импульс мяча 2 kg, движущегося со скоростью 5 m/s?",["2.5 kg·m/s","10 kg·m/s","7 kg·m/s","25 kg·m/s"],1,"p = m × v = 2 × 5 = 10 kg·m/s.","p = m × v"],
+["mech","72 km/h is equal to:","72 km/h равно:",["20 m/s","259 m/s","7.2 m/s","36 m/s"],0,"Делим на 3.6: 72 ÷ 3.6 = 20 m/s.","km/h ÷ 3.6 = m/s"],
+["mech","Which of these reduces friction?","Что из этого уменьшает трение?",["sand on the surface","ball bearings","rough surfaces","more weight"],1,"Подшипники, смазка, колёса и гладкие поверхности уменьшают трение. Песок и шероховатость — увеличивают.",""],
+["mech","A 3 000 kg rail car at 2 m/s couples with a stationary 1 000 kg car. Their speed together is:","Вагон 3000 kg со скоростью 2 m/s сцепляется с неподвижным 1000 kg. Общая скорость:",["1.5 m/s","2 m/s","0.5 m/s","6 m/s"],0,"Импульс сохраняется: 3000 × 2 = 6000. v = 6000/(3000 + 1000) = 1.5 m/s.","m₁v₁ = (m₁ + m₂)v"],
+["mech","A 0.5 kg mass moves in a circle of radius 2 m at 4 m/s. The centripetal force is:","Груз 0.5 kg движется по кругу радиуса 2 m со скоростью 4 m/s. Центростремительная сила:",["1 N","4 N","8 N","16 N"],1,"a = v²/r = 16/2 = 8 m/s². F = m × a = 0.5 × 8 = 4 N.","F<sub>c</sub> = m v² / r"],
+["mech","A rocket moves forward by pushing exhaust gases backward. This is Newton's:","Ракета движется вперёд, выбрасывая газы назад. Это закон Ньютона:",["first law","second law","third law","law of inertia"],2,"Третий закон: действие и противодействие равны и противоположны, приложены к разным телам.",""],
+["mech","A worker walks 40 m east then 30 m north. The displacement is:","Работник прошёл 40 m на восток, потом 30 m на север. Перемещение:",["70 m","50 m","10 m","35 m"],1,"Перемещение — по прямой от начала до конца: √(40² + 30²) = 50 m. Путь (distance) — 70 m.","c = √(a² + b²)"],
+["mech","A 50 kg cart is pushed with 120 N while friction is 20 N. Its acceleration is:","Тележку 50 kg толкают силой 120 N, трение 20 N. Ускорение:",["2.4 m/s²","2 m/s²","2.8 m/s²","0.5 m/s²"],1,"Net force = 120 − 20 = 100 N. a = 100/50 = 2 m/s².","F<sub>net</sub> = m × a"],
+["mech","If the distance between two masses doubles, the gravitational force becomes:","Если расстояние между двумя телами удвоить, сила притяжения станет:",["2 times larger","half","one quarter","the same"],2,"Сила ∝ 1/r². 2² = 4 → сила в 4 раза меньше.","F ∝ m₁m₂ / r²"],
+["mech","A 4 kg rifle fires a 0.01 kg bullet at 400 m/s. The rifle's recoil speed is:","Ружьё 4 kg стреляет пулей 0.01 kg со скоростью 400 m/s. Скорость отдачи:",["1 m/s","4 m/s","0.1 m/s","10 m/s"],0,"До выстрела p = 0. 0.01 × 400 = 4 kg·m/s → ружьё: v = 4/4 = 1 m/s назад.","Σp до = Σp после"],
+
+["work","How much work is done lifting 200 N through 3 m?","Какая работа совершается при подъёме 200 N на 3 m?",["66.7 J","600 J","203 J","6 000 J"],1,"W = F × d = 200 × 3 = 600 J.","W = F × d"],
+["work","What is the kinetic energy of a 4 kg object moving at 3 m/s?","Кинетическая энергия тела 4 kg при 3 m/s?",["6 J","12 J","18 J","36 J"],2,"E<sub>k</sub> = ½ × 4 × 3² = ½ × 4 × 9 = 18 J.","E<sub>k</sub> = ½ m v²"],
+["work","What is the potential energy of a 10 kg mass raised 4 m? (g = 9.81)","Потенциальная энергия груза 10 kg на высоте 4 m?",["40 J","392 J","2.45 J","98 J"],1,"E<sub>p</sub> = m g h = 10 × 9.81 × 4 = 392.4 J.","E<sub>p</sub> = m g h"],
+["work","A device uses 800 J and does 600 J of useful work. Its efficiency is:","Устройство потребляет 800 J и совершает 600 J полезной работы. КПД:",["75%","133%","25%","60%"],0,"η = 600/800 × 100% = 75%. КПД не бывает больше 100%.","η = out / in × 100%"],
+["work","1 000 J of work is done in 4 s. The power is:","За 4 s совершено 1000 J работы. Мощность:",["4 000 W","250 W","0.004 W","1 004 W"],1,"P = W/t = 1000/4 = 250 W.","P = W / t"],
+["work","If the speed of an object doubles, its kinetic energy:","Если скорость тела удвоить, кинетическая энергия:",["doubles","halves","quadruples","stays the same"],2,"E<sub>k</sub> ∝ v². 2² = 4 → энергия в 4 раза больше.","E<sub>k</sub> = ½ m v²"],
+["work","A lever has an effort arm of 1.2 m and a load arm of 0.3 m. The load is 600 N. The effort needed is:","Рычаг: плечо усилия 1.2 m, плечо нагрузки 0.3 m, нагрузка 600 N. Нужное усилие:",["150 N","2 400 N","200 N","180 N"],0,"E × 1.2 = 600 × 0.3 → E = 180/1.2 = 150 N. MA = 1.2/0.3 = 4.","E × L<sub>E</sub> = L × L<sub>L</sub>"],
+["work","A wheelbarrow is a lever of which class?","Тачка — рычаг какого рода?",["first","second","third","not a lever"],1,"2-й род: нагрузка между точкой опоры (колесо) и усилием (ручки).",""],
+["work","A 20-tooth driver gear at 900 rpm drives a 60-tooth gear. The driven gear speed is:","Ведущая шестерня 20 зубьев, 900 rpm, ведомая 60 зубьев. Скорость ведомой:",["2 700 rpm","300 rpm","450 rpm","900 rpm"],1,"n₂ = 900 × 20/60 = 300 rpm. Большая ведомая крутится медленнее, но с большим моментом.","n₂ = n₁ × T₁ / T₂"],
+["work","A small driver gear turning a large driven gear gives:","Маленькая ведущая шестерня крутит большую ведомую. Результат:",["more speed, less torque","less speed, more torque","the same speed","no change in torque"],1,"Скорость уменьшается, крутящий момент растёт — как низкая передача велосипеда.",""],
+["work","Which shape is the most rigid for building structures?","Какая форма самая жёсткая для конструкций?",["square","circle","triangle","rectangle"],2,"Треугольник не деформируется без изменения длины сторон — поэтому фермы, опоры ЛЭП.",""],
+["work","A guy wire supporting a utility pole is under:","Растяжка, удерживающая опору, испытывает:",["compression","tension","torsion","shear"],1,"Tension — растяжение: трос тянут с двух концов.",""],
+["work","A 1 750 rpm motor has a 4 in pulley belted to a 10 in pulley. The driven speed is:","Мотор 1750 rpm, шкив 4 in, ремень на шкив 10 in. Скорость ведомого:",["4 375 rpm","700 rpm","175 rpm","1 750 rpm"],1,"n₂ = 1750 × 4/10 = 700 rpm.","n₁ × d₁ = n₂ × d₂"],
+["work","A winch lifts 500 kg by 12 m in 20 s. Its power output is about:","Лебёдка поднимает 500 kg на 12 m за 20 s. Мощность примерно:",["300 W","2 900 W","58 900 W","120 W"],1,"W = mgh = 500 × 9.81 × 12 = 58 860 J. P = 58 860/20 ≈ 2943 W (≈ 3.9 hp).","P = mgh / t"],
+["work","A 2 hp motor has a power of about:","Мотор 2 hp имеет мощность примерно:",["373 W","1 492 W","746 W","2 000 W"],1,"1 hp = 746 W → 2 × 746 = 1492 W.","1 hp = 746 W"],
+["work","In a hydroelectric dam, the energy changes are:","На ГЭС энергия превращается так:",["chemical → electrical","potential → kinetic → electrical","electrical → kinetic","heat → light"],1,"Вода наверху (потенциальная) падает (кинетическая), вращает турбину и генератор (электрическая).",""],
+["work","A 2 kg tool falls 5 m. Ignoring air, its speed just before landing is about:","Инструмент 2 kg падает с 5 m. Скорость перед ударом примерно:",["5 m/s","9.9 m/s","49 m/s","98 m/s"],1,"mgh = ½mv² → v = √(2gh) = √(2 × 9.81 × 5) = √98.1 ≈ 9.9 m/s. Масса сокращается.","v = √(2gh)"],
+
+["heat","Heat is best described as:","Теплота — это:",["the temperature of an object","energy transferred because of a temperature difference","the average speed of particles","a type of substance"],1,"Теплота — передаваемая энергия (J). Температура — мера средней кинетической энергии частиц.",""],
+["heat","Convert 30 °C to kelvin.","Переведите 30 °C в кельвины.",["243 K","303 K","86 K","330 K"],1,"K = °C + 273 = 30 + 273 = 303 K.","K = °C + 273"],
+["heat","How much energy heats 5 kg of water by 10 °C? (c = 4 186 J/kg·°C)","Сколько энергии нужно, чтобы нагреть 5 kg воды на 10 °C?",["20 930 J","209 300 J","41 860 J","2 093 J"],1,"Q = m c ΔT = 5 × 4186 × 10 = 209 300 J.","Q = m c ΔT"],
+["heat","Heat transfer through empty space is:","Передача тепла через пустое пространство (вакуум):",["conduction","convection","radiation","insulation"],2,"Radiation (излучение) не нужна среда — так до нас доходит тепло Солнца.",""],
+["heat","Warm air rising from a baseboard heater is an example of:","Тёплый воздух, поднимающийся от батареи отопления, — это:",["conduction","convection","radiation","expansion"],1,"Convection: нагретый воздух расширяется, становится легче и поднимается — образуется поток.",""],
+["heat","Why do overhead power lines sag more in summer?","Почему провода ЛЭП летом провисают сильнее?",["more current flows","thermal expansion","thermal contraction","convection"],1,"При нагреве металл расширяется — провод удлиняется и провисает.",""],
+["heat","Good insulating materials usually work by trapping:","Хорошие теплоизоляторы обычно работают, удерживая:",["water","metal particles","still air","light"],2,"Неподвижный воздух в мелких порах плохо проводит тепло, а в порах нет конвекции.",""],
+["heat","1 kg of water at 90 °C is mixed with 3 kg of water at 10 °C. The final temperature is:","1 kg воды при 90 °C смешали с 3 kg при 10 °C. Конечная температура:",["50 °C","30 °C","40 °C","20 °C"],1,"Отданное = полученному: 1 × (90 − T) = 3 × (T − 10) → 90 − T = 3T − 30 → T = 30 °C.","Q<sub>lost</sub> = Q<sub>gained</sub>"],
+["heat","Water heats up and cools down slowly compared with metals because it has a:","Вода нагревается и остывает медленнее металлов, потому что у неё:",["low density","high specific heat capacity","low boiling point","high conductivity"],1,"Удельная теплоёмкость воды 4186 J/(kg·°C) — намного больше, чем у меди (385) или стали (450).",""],
+["heat","A bimetallic strip is commonly used in a:","Биметаллическая пластина обычно используется в:",["thermostat","transformer","battery","fuse"],0,"Два металла расширяются по-разному → пластина изгибается и размыкает/замыкает контакт.",""],
+["heat","Convert 25 °C to °F.","Переведите 25 °C в °F.",["45 °F","77 °F","57 °F","13.9 °F"],1,"°F = 1.8 × 25 + 32 = 45 + 32 = 77 °F.","°F = 1.8 °C + 32"],
+["heat","A 1 500 W heater (100% efficient) heats 2 kg of water from 20 °C to 80 °C. About how long does it take?","Нагреватель 1500 W нагревает 2 kg воды с 20 до 80 °C. Сколько времени примерно?",["33 s","335 s","3 350 s","22 s"],1,"Q = 2 × 4186 × 60 = 502 320 J. t = Q/P = 502 320/1500 ≈ 335 s (≈ 5.6 min).","Q = mcΔT; t = Q / P"],
+
+["fluid","Which substance is nearly incompressible?","Какое вещество почти несжимаемо?",["air","water","steam","nitrogen gas"],1,"Жидкости почти не сжимаются — поэтому их используют в гидравлике. Газы сжимаются (пневматика).",""],
+["fluid","When motor oil is heated, its viscosity:","При нагреве моторного масла его вязкость:",["increases","decreases","stays the same","doubles"],1,"Горячая жидкость течёт легче — вязкость падает.",""],
+["fluid","A force of 300 N acts on 0.05 m². The pressure is:","Сила 300 N действует на площадь 0.05 m². Давление:",["15 Pa","6 000 Pa","300 Pa","0.000167 Pa"],1,"P = F/A = 300 ÷ 0.05 = 6000 Pa = 6 kPa.","P = F / A"],
+["fluid","A hydraulic jack: 50 N on a 2 cm² piston. The large piston is 50 cm². Output force:","Гидравлический домкрат: 50 N на поршне 2 cm². Большой поршень 50 cm². Выходная сила:",["2 N","1 250 N","100 N","25 N"],1,"F₂ = F₁ × A₂/A₁ = 50 × 50/2 = 1250 N. Площади в одинаковых единицах — переводить не нужно.","F₁/A₁ = F₂/A₂"],
+["fluid","An object weighs 20 N in air and 14 N in water. The buoyant force is:","Тело весит 20 N в воздухе и 14 N в воде. Выталкивающая сила:",["34 N","6 N","14 N","20 N"],1,"Buoyant force = потеря веса = 20 − 14 = 6 N.",""],
+["fluid","A hydrometer is used to measure:","Ареометр (hydrometer) измеряет:",["pressure","the density of a liquid","humidity","flow rate"],1,"Например, плотность электролита в аккумуляторе — показывает степень заряда.",""],
+["fluid","Streamlining is used to reduce:","Обтекаемая форма нужна, чтобы уменьшить:",["lift","drag","weight","internal pressure"],1,"Drag — сопротивление движению в воздухе или воде.",""],
+["fluid","According to Bernoulli's principle, where a fluid flows faster, its pressure is:","По принципу Бернулли, где поток быстрее, давление:",["higher","lower","the same","zero"],1,"Быстрее поток → ниже давление. Так возникает подъёмная сила крыла (lift).",""],
+["fluid","An object has a mass of 2 kg and a volume of 0.0025 m³. Its density and behaviour in water:","Масса тела 2 kg, объём 0.0025 m³. Плотность и поведение в воде:",["800 kg/m³, floats","800 kg/m³, sinks","5 kg/m³, floats","1 250 kg/m³, sinks"],0,"ρ = m/V = 2/0.0025 = 800 kg/m³. Меньше плотности воды (1000) → плавает.","ρ = m / V"],
+
+["wave","Sound travels as a:","Звук распространяется как:",["transverse wave","longitudinal wave","electromagnetic wave","stream of particles"],1,"Звук — продольная волна: сжатия и разрежения вдоль направления движения.",""],
+["wave","A wave has a frequency of 50 Hz and a wavelength of 4 m. Its speed is:","Частота волны 50 Hz, длина волны 4 m. Скорость:",["12.5 m/s","200 m/s","54 m/s","0.08 m/s"],1,"v = f × λ = 50 × 4 = 200 m/s.","v = f λ"],
+["wave","What is the period of a 25 Hz wave?","Каков период волны 25 Hz?",["25 s","0.04 s","0.4 s","2.5 s"],1,"T = 1/f = 1/25 = 0.04 s.","T = 1 / f"],
+["wave","Light hits a mirror at an angle of incidence of 35°. The angle of reflection is:","Свет падает на зеркало под углом 35°. Угол отражения:",["55°","35°","70°","145°"],1,"Закон отражения: угол падения = углу отражения (оба от нормали).",""],
+["wave","Which phenomenon supports the wave model of light?","Какое явление подтверждает волновую модель света?",["straight-line shadows","reflection","interference","light travels in a vacuum"],2,"Интерференция, дифракция и поляризация объясняются только волнами (опыт Юнга).",""],
+["wave","Which of these has the highest frequency?","У чего самая высокая частота?",["radio waves","infrared","ultraviolet","microwaves"],2,"Порядок: radio → microwaves → infrared → visible → UV → X-rays → gamma. Из списка — UV.",""],
+["wave","Light passes from air (n = 1.00) into glass (n = 1.50) at 45°. The angle of refraction is about:","Свет переходит из воздуха в стекло (n = 1.50) под 45°. Угол преломления примерно:",["28.1°","45°","62°","30°"],0,"sin θ₂ = 1.00 × sin 45°/1.50 = 0.707/1.5 = 0.471 → θ₂ ≈ 28.1°. В более плотной среде луч ближе к нормали.","n₁ sin θ₁ = n₂ sin θ₂"],
+["wave","A concave mirror has f = 20 cm. An object is 60 cm away. The image distance is:","Вогнутое зеркало f = 20 cm, предмет на 60 cm. Расстояние до изображения:",["15 cm","30 cm","40 cm","12 cm"],1,"1/d<sub>i</sub> = 1/20 − 1/60 = 3/60 − 1/60 = 2/60 → d<sub>i</sub> = 30 cm.","1/f = 1/d<sub>o</sub> + 1/d<sub>i</sub>"],
+["wave","Fibre-optic cables work because of:","Оптоволокно работает благодаря:",["diffraction","total internal reflection","polarization","dispersion"],1,"Свет внутри стекла падает под углом больше критического и полностью отражается внутрь.",""],
+["wave","What is the wavelength of a 100 MHz radio wave? (c = 3.00 × 10⁸ m/s)","Длина волны радиоволны 100 MHz?",["0.3 m","3 m","30 m","3 × 10¹⁶ m"],1,"λ = c/f = 3×10⁸ / 1×10⁸ = 3 m. 100 MHz = 100 000 000 Hz.","λ = c / f"],
+["wave","As an ambulance approaches you, its siren sounds:","Когда скорая приближается, сирена звучит:",["lower","higher","quieter only","the same"],1,"Эффект Доплера: источник приближается → волны сжимаются → частота выше.",""],
+["wave","FM radio carries information by changing the carrier wave's:","FM-радио передаёт информацию, изменяя у несущей волны:",["amplitude","frequency","speed","polarization"],1,"FM = frequency modulation (частота). AM = amplitude modulation (амплитуда).",""],
+["wave","The speed of light in water (n = 1.33) is about:","Скорость света в воде (n = 1.33) примерно:",["4.0 × 10⁸ m/s","2.26 × 10⁸ m/s","3.00 × 10⁸ m/s","1.33 × 10⁸ m/s"],1,"v = c/n = 3.00×10⁸ / 1.33 ≈ 2.26×10⁸ m/s. В среде свет всегда медленнее, чем в вакууме.","n = c / v"],
+["wave","Frosted glass that lets light through but blurs objects is:","Матовое стекло, пропускающее свет, но размывающее предметы:",["transparent","translucent","opaque","reflective"],1,"Translucent — полупрозрачный. Transparent — прозрачный, opaque — непрозрачный.",""]
+];
+/* Базовые задачи уровня официального study guide (Cluster 5) */
+const EXTRA = [
+["units","How many imperial gallons are in 20 L of water? (1 imperial gallon = 4.546 L)","Сколько имперских галлонов в 20 L воды? (1 imp gal = 4.546 L)",["4.40 gal","90.9 gal","5.28 gal","0.23 gal"],0,"Делим литры на 4.546: 20 ÷ 4.546 = 4.40 gal. Проверка: галлон больше литра, значит галлонов должно быть меньше, чем литров.","gal = L ÷ 4.546"],
+["units","Convert 15 km to miles. (1 mile = 1.609 km)","Переведите 15 km в мили. (1 mile = 1.609 km)",["24.1 mi","9.32 mi","15 mi","1.07 mi"],1,"Миля длиннее километра → миль меньше: 15 ÷ 1.609 = 9.32 mi.","mi = km ÷ 1.609"],
+["units","A recipe needs 60 mL of oil. How many tablespoons is that? (1 tbsp = 15 mL)","Нужно 60 mL масла. Сколько это столовых ложек? (1 tbsp = 15 mL)",["900 tbsp","4 tbsp","0.25 tbsp","45 tbsp"],1,"60 ÷ 15 = 4 tbsp.","tbsp = mL ÷ 15"],
+["units","Convert 5 lb to kilograms. (1 kg = 2.205 lb)","Переведите 5 lb в килограммы. (1 kg = 2.205 lb)",["11.0 kg","2.27 kg","7.2 kg","0.44 kg"],1,"Килограмм тяжелее фунта → кг меньше: 5 ÷ 2.205 = 2.27 kg.","kg = lb ÷ 2.205"],
+["units","What is the mass of 1 litre of pure water?","Какова масса 1 литра чистой воды?",["1 g","100 g","1 kg","10 kg"],2,"1 L воды = 1000 mL = 1000 cm³, плотность 1 g/cm³ → 1000 g = 1 kg. Это стоит запомнить.","1 L воды = 1 kg"],
+["units","Convert 3.5 m to centimetres.","Переведите 3.5 m в сантиметры.",["35 cm","350 cm","3 500 cm","0.035 cm"],1,"1 m = 100 cm → 3.5 × 100 = 350 cm.","1 m = 100 cm"],
+["units","A machine does 250 ft·lb of work every second. How much work does it do in 2 minutes?","Машина совершает 250 ft·lb работы каждую секунду. Сколько работы за 2 минуты?",["500 ft·lb","15 000 ft·lb","30 000 ft·lb","125 ft·lb"],2,"2 минуты = 120 секунд. 250 × 120 = 30 000 ft·lb. Главная ловушка — забыть перевести минуты в секунды.","Work = rate × time"],
+["units","What is the volume of a cube with sides of 4 m?","Объём куба со стороной 4 m?",["12 m³","16 m³","64 m³","48 m³"],2,"V = s³ = 4 × 4 × 4 = 64 m³. 16 — это площадь одной грани.","V = s³"],
+["units","A box measures 2 ft × 3 ft × 4 ft. Its volume is:","Ящик 2 ft × 3 ft × 4 ft. Объём:",["9 ft³","24 ft³","26 ft³","12 ft³"],1,"V = l × w × h = 2 × 3 × 4 = 24 ft³.","V = l × w × h"],
+["units","Which unit is used to express density?","В каких единицах выражают плотность?",["grams per cubic centimetre","newtons per metre","joules per second","metres per second"],0,"Density = mass ÷ volume → g/cm³ или kg/m³. J/s — это мощность, m/s — скорость.","ρ = m / V"],
+["units","Convert 80 °F to Celsius.","Переведите 80 °F в Цельсий.",["26.7 °C","176 °C","44.4 °C","112 °C"],0,"°C = (80 − 32) ÷ 1.8 = 48 ÷ 1.8 = 26.7 °C.","°C = (°F − 32) ÷ 1.8"],
+["units","1 horsepower equals 550 ft·lb per second. A 2 hp motor can do how much work per second?","1 hp = 550 ft·lb в секунду. Сколько работы в секунду делает мотор 2 hp?",["275 ft·lb","552 ft·lb","1 100 ft·lb","746 ft·lb"],2,"2 × 550 = 1100 ft·lb/s. (В метрической системе 1 hp = 746 W.)","1 hp = 550 ft·lb/s = 746 W"],
+["units","How many millilitres are in 2.5 L?","Сколько миллилитров в 2.5 L?",["25 mL","250 mL","2 500 mL","0.0025 mL"],2,"1 L = 1000 mL → 2.5 × 1000 = 2500 mL.","1 L = 1000 mL"],
+
+["matter","Which state of matter has a definite shape and a definite volume?","Какое состояние вещества имеет определённую форму и объём?",["gas","liquid","solid","plasma"],2,"Solid (твёрдое): форма и объём. Liquid (жидкость): объём есть, форма — сосуда. Gas: ни формы, ни объёма.",""],
+["matter","Which state of matter has a definite volume but takes the shape of its container?","Какое состояние имеет определённый объём, но принимает форму сосуда?",["solid","liquid","gas","none"],1,"Жидкость (liquid) — объём постоянный, форма сосуда.",""],
+["matter","When a gas in a flexible container is heated, it:","Когда газ в гибкой ёмкости нагревают, он:",["contracts","expands","freezes","loses mass"],1,"Частицы движутся быстрее и расходятся — газ расширяется (expands). Масса не меняется.",""],
+["matter","At sea level, water at 100 °C is:","На уровне моря вода при 100 °C:",["freezing","starting to boil","at room temperature","melting"],1,"Точка кипения воды на уровне моря — 100 °C, замерзания — 0 °C.",""],
+["matter","Rubbing alcohol on the skin feels cool mainly because of:","Спирт на коже холодит в основном из-за:",["condensation","evaporation","melting","radiation"],1,"Испарение (evaporation) забирает тепло у кожи — поэтому прохладно.",""],
+["matter","Ice floats on water because ice is:","Лёд плавает на воде, потому что лёд:",["heavier than water","less dense than water","colder than water","a gas"],1,"Плотность льда меньше плотности воды (≈ 0.92 против 1.00 g/cm³).",""],
+["matter","A substance made of two or more elements chemically combined is a:","Вещество из двух или более химически соединённых элементов — это:",["mixture","compound","atom","solution"],1,"Compound (соединение), например вода H₂O или соль NaCl. В mixture (смеси) вещества не соединены химически.",""],
+["matter","A molecule of water (H₂O) contains:","Молекула воды (H₂O) содержит:",["1 hydrogen and 2 oxygen atoms","2 hydrogen and 1 oxygen atom","2 hydrogen and 2 oxygen atoms","only hydrogen"],1,"H₂ — два атома водорода, O — один атом кислорода.",""],
+["matter","The smallest particle of an element that keeps its properties is a(n):","Мельчайшая частица элемента, сохраняющая его свойства:",["molecule","atom","compound","cell"],1,"Atom — атом. Molecule — группа атомов, связанных вместе.",""],
+["matter","Salt dissolved in water is an example of a:","Соль, растворённая в воде, — это пример:",["compound","mixture (solution)","element","gas"],1,"Раствор (solution) — вид смеси: соль можно снова получить, выпарив воду.",""],
+["matter","When a gas in a sealed, rigid container is cooled, its pressure:","Когда газ в закрытой жёсткой ёмкости охлаждают, его давление:",["increases","decreases","stays the same","becomes zero"],1,"Частицы движутся медленнее и реже ударяют о стенки — давление падает.",""],
+["matter","When a gas is quickly compressed in a closed space, its temperature:","Когда газ быстро сжимают в закрытом пространстве, его температура:",["increases","decreases","stays the same","drops to zero"],0,"Работа сжатия переходит в тепло — насос велосипеда нагревается при накачке.",""],
+["matter","Which statement about liquids is true?","Какое утверждение о жидкостях верно?",["liquids are easily compressed","liquids cannot be easily compressed","liquids have no volume","liquids have a fixed shape"],1,"Жидкости почти несжимаемы — на этом работает гидравлика.",""],
+["matter","Equal volumes of a solid and a liquid are heated by the same amount. Compared with the liquid, the solid expands:","Равные объёмы твёрдого тела и жидкости нагревают одинаково. Твёрдое тело расширяется:",["more","less","the same amount","not at all"],1,"Обычно твёрдые тела расширяются меньше жидкостей, а газы — сильнее всего.",""],
+["matter","A gas changing into a liquid is called:","Переход газа в жидкость называется:",["melting","evaporation","condensation","freezing"],2,"Condensation — конденсация (капли на холодном стекле). Melting — плавление, freezing — замерзание.",""],
+
+["fluid","Compared with air pressure on top of a 1 000 m mountain, air pressure at sea level is:","По сравнению с давлением воздуха на горе 1000 m, давление на уровне моря:",["lower","higher","the same","zero"],1,"На уровне моря над нами больше воздуха → давление выше. С высотой давление падает.",""],
+["fluid","An object floats when the weight of the water it displaces is:","Тело плавает, когда вес вытесненной им воды:",["less than its own weight","equal to its own weight","zero","twice its weight"],1,"Закон Архимеда: плавающее тело вытесняет воду весом, равным своему весу.",""],
+["fluid","A block has a mass of 200 g and a volume of 250 cm³. Its density is:","Масса бруска 200 g, объём 250 cm³. Плотность:",["1.25 g/cm³","0.8 g/cm³","50 g/cm³","450 g/cm³"],1,"ρ = m/V = 200 ÷ 250 = 0.8 g/cm³. Меньше 1 → будет плавать в воде.","ρ = m / V"],
+
+["heat","Which factor does NOT affect how much heat a container of water can store?","Что НЕ влияет на количество тепла, которое запасает вода?",["the mass of water","its temperature","the type of substance","the colour of the label on the container"],3,"Запас тепла зависит от массы, температуры и вещества (теплоёмкости). Цвет этикетки — нет.","Q = m c ΔT"],
+["heat","A rope sliding quickly through your hands makes them feel warm because of:","Верёвка быстро скользит в руках — руки нагреваются из-за:",["radiation","friction","evaporation","condensation"],1,"Трение (friction) превращает механическую энергию в тепло.",""],
+["heat","A metal spoon in hot soup becomes hot at the handle. This is heat transfer by:","Металлическая ложка в горячем супе нагревается до ручки. Это:",["convection","conduction","radiation","evaporation"],1,"Conduction (теплопроводность) — передача тепла через твёрдое тело при контакте частиц.",""],
+
+["work","The ability to do work is called:","Способность совершать работу называется:",["power","energy","force","pressure"],1,"Energy — энергия. Power — как быстро совершается работа.",""],
+["work","Why is no machine 100% efficient?","Почему ни одна машина не имеет КПД 100%?",["gravity","friction","magnetism","air is too thin"],1,"Часть энергии всегда теряется на трение и превращается в тепло.",""],
+["work","A coasting vehicle on a flat road slowly comes to a stop mainly because of:","Машина катится по ровной дороге накатом и останавливается в основном из-за:",["gravity","friction","inertia","momentum"],1,"Трение (в шинах, подшипниках, сопротивление воздуха) забирает энергию движения.",""],
+["work","The point on which a lever turns is called the:","Точка, вокруг которой поворачивается рычаг:",["load","effort","fulcrum","axle"],2,"Fulcrum — точка опоры. Load — нагрузка, effort — усилие.",""],
+["work","A worker pushes a cart with a force of 50 lb for 20 ft. How much work is done?","Рабочий толкает тележку силой 50 lb на 20 ft. Какая работа совершена?",["70 ft·lb","2.5 ft·lb","1 000 ft·lb","100 ft·lb"],2,"Work = force × distance = 50 × 20 = 1000 ft·lb.","W = F × d"],
+["work","A ladder should be placed so the base is 1 unit out for every 4 units of height. For a height of 8 m, how far should the base be from the wall?","Лестницу ставят так: на каждые 4 единицы высоты основание отходит на 1. Высота 8 m. Расстояние основания от стены?",["1 m","2 m","4 m","32 m"],1,"Правило 4 : 1 → 8 ÷ 4 = 2 m.","base = height ÷ 4"],
+["work","A 1.5 m pry bar is used to lift a 120 kg rock with a 30 kg effort. How far from the rock should the fulcrum be?","Ломом 1.5 m поднимают камень 120 kg усилием 30 kg. На каком расстоянии от камня точка опоры?",["0.3 m","0.5 m","1.2 m","0.75 m"],0,"Нагрузка в 4 раза больше усилия → плечо усилия в 4 раза длиннее. Части 1 + 4 = 5; 1.5 ÷ 5 = 0.3 m от камня (1.2 m до руки). Проверка: 120 × 0.3 = 30 × 1.2 ✓","load × load arm = effort × effort arm"],
+["work","A 60 kg person sits 1.5 m from the centre of a seesaw. Where must a 45 kg person sit on the other side to balance?","Человек 60 kg сидит в 1.5 m от центра качелей. Где сесть 45 kg с другой стороны для равновесия?",["1.125 m","2 m","1.5 m","2.5 m"],1,"60 × 1.5 = 45 × d → d = 90 ÷ 45 = 2 m. Лёгкому нужно сидеть дальше.","m₁d₁ = m₂d₂"],
+["work","Which unit is used to measure energy in the metric system?","В какой единице измеряют энергию в метрической системе?",["watt","newton","joule","pascal"],2,"Joule (J). Watt — мощность, newton — сила, pascal — давление.",""],
+
+["circ","A parallel circuit is one in which:","Параллельная цепь — это цепь, в которой:",["current flows through only one path","current can flow through more than one path","there is no switch","there is no load"],1,"Parallel — несколько путей (ветвей). Series — один путь.",""],
+["circ","A 9 V battery is connected to an 18 Ω resistor. The current is:","Батарея 9 V подключена к резистору 18 Ω. Ток:",["2 A","0.5 A","162 A","27 A"],1,"I = E ÷ R = 9 ÷ 18 = 0.5 A. На экзамене напряжение могут обозначать буквой E.","I = E / R"],
+["circ","Lamps are connected in series. If one lamp is removed, the other lamps will:","Лампы подключены последовательно. Если одну вынуть, остальные:",["get brighter","go out","stay the same","flicker"],1,"Последовательная цепь разомкнулась — ток прекратился во всей цепи.",""],
+["circ","The unit of electrical resistance is the:","Единица электрического сопротивления:",["volt","ampere","ohm","watt"],2,"Ohm (Ω). Volt — напряжение, ampere — ток, watt — мощность.",""],
+["circ","The purpose of a fuse is to:","Назначение предохранителя:",["increase voltage","protect the circuit from too much current","store energy","measure resistance"],1,"Fuse плавится при перегрузке и размыкает цепь — защищает провода от перегрева.",""]
+];
+BANK.push(...EXTRA);
+/* Задачи сложнее уровня study guide — режим «углублённо» */
+const DEEP_KEYS = ["(n = 1.50)","concave mirror","wave model of light","Fibre-optic","speed of light in water","ambulance","FM radio","momentum of","rail car","centripetal","rocket moves","distance between two masses","rifle","primary current is","power lost in the line","peak voltage","can only attract","steady DC","Bernoulli","winch","falls 5 m","rated for 240 V","graph of voltage","100% efficient) heats","1 kg of water at 90","reverses the current","is in series with (6","in series with two 10","2 mA flows","100 MHz","period of 60 Hz","bimetallic","hydraulic jack","in an AC circuit","specific heat capacity"];
+const isDeep = i => DEEP_KEYS.some(k=>BANK[i][1].includes(k));
+
+/* ---------- generators ---------- */
+const R = (a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+function fmt(x){
+  if(!isFinite(x)) return "—";
+  const ax=Math.abs(x);
+  let s = ax>=1000 ? Math.round(x).toString() : ax>=100 ? (Math.round(x*10)/10).toString() : ax>=1 ? (Math.round(x*100)/100).toString() : (Math.round(x*10000)/10000).toString();
+  const [i,d] = s.split(".");
+  return i.replace(/\B(?=(\d{3})+(?!\d))/g," ") + (d?"."+d:"");
+}
+function opts(correct, wrongs, unit){
+  const seen=new Set([fmt(correct)]); const list=[correct];
+  for(const w of wrongs){ const f=fmt(w); if(!seen.has(f)&&isFinite(w)&&w>0){seen.add(f);list.push(w);} if(list.length===4)break; }
+  let k=2; while(list.length<4){ const w=correct*(k%2?1+k*0.25:1/(1+k*0.25)); const f=fmt(w); if(!seen.has(f)){seen.add(f);list.push(w);} k++; }
+  return list.map(v=>fmt(v)+" "+unit);
+}
+const GENS = [
+ ["elec",()=>{const V=pick([12,24,120,208,240]),Rr=pick([4,6,8,10,12,15,20,24,30,40,60]);const I=V/Rr;
+   return {q:`A ${V} V source is connected to a ${Rr} Ω load. What is the current?`,ru:`Источник ${V} V, нагрузка ${Rr} Ω. Ток?`,o:opts(I,[V*Rr,Rr/V,V-Rr],"A"),e:`I = V ÷ R = ${V} ÷ ${Rr} = ${fmt(I)} A.`,f:"I = V / R"};}],
+ ["elec",()=>{const I=pick([0.5,1.5,2,2.5,3,4,5,8]),Rr=pick([6,10,12,15,20,25,40]);const V=I*Rr;
+   return {q:`A current of ${I} A flows through ${Rr} Ω. What is the voltage drop?`,ru:`Ток ${I} A через ${Rr} Ω. Падение напряжения?`,o:opts(V,[Rr/I,I/Rr*100,I+Rr],"V"),e:`V = I × R = ${I} × ${Rr} = ${fmt(V)} V.`,f:"V = I × R"};}],
+ ["elec",()=>{const P=pick([60,100,500,750,1000,1200,1500,1800]),V=pick([120,240]);const I=P/V;
+   return {q:`A ${P} W appliance is rated at ${V} V. How much current does it draw?`,ru:`Прибор ${P} W на ${V} V. Какой ток?`,o:opts(I,[P*V,V/P,P/V*2],"A"),e:`I = P ÷ V = ${P} ÷ ${V} = ${fmt(I)} A.`,f:"I = P / V"};}],
+ ["elec",()=>{const I=pick([2,3,4,5,6,10]),Rr=pick([5,8,10,12,20,25]);const P=I*I*Rr;
+   return {q:`A current of ${I} A flows through a ${Rr} Ω resistor. What power is dissipated?`,ru:`Ток ${I} A через ${Rr} Ω. Какая мощность выделяется?`,o:opts(P,[I*Rr,I*I*Rr*2,Rr*Rr*I],"W"),e:`P = I² × R = ${I}² × ${Rr} = ${I*I} × ${Rr} = ${fmt(P)} W. Не забудьте возвести ток в квадрат.`,f:"P = I² × R"};}],
+ ["elec",()=>{const P=pick([40,60,75,100,150]),V=120;const Rr=V*V/P;
+   return {q:`What is the hot resistance of a ${P} W, ${V} V lamp?`,ru:`Сопротивление лампы ${P} W, ${V} V в рабочем режиме?`,o:opts(Rr,[V/P,P/V,V*P/100],"Ω"),e:`R = V² ÷ P = ${V}² ÷ ${P} = 14 400 ÷ ${P} = ${fmt(Rr)} Ω.`,f:"R = V² / P"};}],
+ ["elec",()=>{const P=pick([60,100,150,800,1200,1500,2000]),h=pick([2,3,4,5,8,10]),d=pick([7,30,31]),rate=pick([0.10,0.12,0.13,0.14,0.15]);const kWh=P/1000*h*d,c=kWh*rate;
+   return {q:`A ${P} W device runs ${h} h per day for ${d} days. Energy costs $${rate.toFixed(2)} per kWh. What is the cost?`,ru:`Прибор ${P} W работает ${h} ч в день ${d} дней, тариф $${rate.toFixed(2)}/kWh. Стоимость?`,o:opts(c,[c*1000,c/10,P*h*rate],"$").map(s=>"$"+s.replace(" $","")),e:`E = ${P/1000} kW × ${h} h × ${d} = ${fmt(kWh)} kWh. Cost = ${fmt(kWh)} × ${rate.toFixed(2)} = $${c.toFixed(2)}.`,f:"E = P × t; Cost = kWh × rate"};}],
+ ["circ",()=>{const a=pick([2,4,5,6,10]),b=pick([3,6,8,12,15]),c=pick([5,10,20,30]),V=pick([12,24,60,120]);const Rt=a+b+c,I=V/Rt,Vb=I*b;
+   return {q:`Resistors of ${a} Ω, ${b} Ω and ${c} Ω are in series across ${V} V. What is the voltage across the ${b} Ω resistor?`,ru:`${a}, ${b} и ${c} Ω последовательно на ${V} V. Напряжение на ${b} Ω?`,o:opts(Vb,[V,V/3,I],"V"),e:`R<sub>T</sub> = ${a} + ${b} + ${c} = ${Rt} Ω. I = ${V} ÷ ${Rt} = ${fmt(I)} A (одинаков везде). V = ${fmt(I)} × ${b} = ${fmt(Vb)} V.`,f:"R<sub>T</sub> = ΣR; V₁ = I × R₁"};}],
+ ["circ",()=>{const pairs=[[6,3],[12,6],[20,30],[10,40],[4,12],[15,10],[60,30],[8,8],[24,12]];const [a,b]=pick(pairs);const Rt=a*b/(a+b);
+   return {q:`A ${a} Ω and a ${b} Ω resistor are connected in parallel. What is the total resistance?`,ru:`${a} Ω и ${b} Ω параллельно. Общее сопротивление?`,o:opts(Rt,[a+b,(a+b)/2,1/a+1/b],"Ω"),e:`R<sub>T</sub> = (${a} × ${b}) ÷ (${a} + ${b}) = ${a*b} ÷ ${a+b} = ${fmt(Rt)} Ω. Проверка: меньше наименьшего (${Math.min(a,b)} Ω).`,f:"R<sub>T</sub> = R₁R₂ / (R₁ + R₂)"};}],
+ ["circ",()=>{const V=pick([12,24,120]),a=pick([4,6,8,12]),b=pick([12,24,6,3]);const I=V/a+V/b;
+   return {q:`${a} Ω and ${b} Ω are in parallel across ${V} V. What is the total current from the source?`,ru:`${a} Ω и ${b} Ω параллельно на ${V} V. Общий ток от источника?`,o:opts(I,[V/(a+b),V/a,V/b*0.5],"A"),e:`Каждая ветвь получает ${V} V. I₁ = ${V}/${a} = ${fmt(V/a)} A, I₂ = ${V}/${b} = ${fmt(V/b)} A. I<sub>T</sub> = ${fmt(I)} A.`,f:"I<sub>T</sub> = I₁ + I₂"};}],
+ ["mag",()=>{const Np=pick([100,200,400,500,1000,2000]),ratio=pick([2,4,5,10,20]),up=Math.random()<0.5,Vp=pick([12,24,120,240,480,2400]);const Ns=up?Np*ratio:Np/ratio,Vs=Vp*Ns/Np;
+   return {q:`A transformer has ${Np} primary turns and ${Ns} secondary turns. The primary voltage is ${Vp} V. What is the secondary voltage?`,ru:`Трансформатор: ${Np} витков первичной, ${Ns} вторичной, Vp = ${Vp} V. Vs?`,o:opts(Vs,[Vp*Np/Ns,Vp,Vs*ratio],"V"),e:`Vs = Vp × Ns ÷ Np = ${Vp} × ${Ns} ÷ ${Np} = ${fmt(Vs)} V. Это ${up?"повышающий (step-up)":"понижающий (step-down)"} трансформатор.`,f:"Vs / Vp = Ns / Np"};}],
+ ["mech",()=>{const m=pick([2,5,10,50,80,1200,1500,2000]),a=pick([0.5,1.5,2,2.5,3,4]);const F=m*a;
+   return {q:`What net force is needed to accelerate a ${m} kg mass at ${a} m/s²?`,ru:`Какая сила нужна, чтобы разогнать массу ${m} kg с ускорением ${a} m/s²?`,o:opts(F,[m/a,m+a,m*9.81],"N"),e:`F = m × a = ${m} × ${a} = ${fmt(F)} N.`,f:"F = m × a"};}],
+ ["mech",()=>{const m=pick([1,2,3,5,10,40,60,85]);const W=m*9.81;
+   return {q:`What is the weight of a ${m} kg object on Earth? (g = 9.81 m/s²)`,ru:`Вес тела ${m} kg на Земле?`,o:opts(W,[m,m/9.81,m*1.62],"N"),e:`W = m × g = ${m} × 9.81 = ${fmt(W)} N. Масса — в kg, вес (сила) — в N.`,f:"W = m × g"};}],
+ ["mech",()=>{const m1=pick([1,2,3,4,1000,2000]),v=pick([2,3,4,6]),m2=pick([1,2,500,1000]);const vf=m1*v/(m1+m2);
+   return {q:`A ${m1} kg cart moving at ${v} m/s collides and sticks to a stationary ${m2} kg cart. What is their speed afterward?`,ru:`Тележка ${m1} kg со скоростью ${v} m/s сцепляется с неподвижной ${m2} kg. Скорость после?`,o:opts(vf,[v,v/2,m1*v],"m/s"),e:`Импульс сохраняется: ${m1} × ${v} = ${m1*v}. v = ${m1*v} ÷ (${m1} + ${m2}) = ${fmt(vf)} m/s.`,f:"m₁v₁ = (m₁ + m₂) v"};}],
+ ["work",()=>{const m=pick([2,4,10,50,800,1200]),v=pick([2,3,5,10,20,25]);const E=0.5*m*v*v;
+   return {q:`What is the kinetic energy of a ${m} kg object moving at ${v} m/s?`,ru:`Кинетическая энергия тела ${m} kg при ${v} m/s?`,o:opts(E,[m*v,m*v*v,0.5*m*v],"J"),e:`E<sub>k</sub> = ½ × ${m} × ${v}² = ½ × ${m} × ${v*v} = ${fmt(E)} J.`,f:"E<sub>k</sub> = ½ m v²"};}],
+ ["work",()=>{const m=pick([5,10,20,50,100]),h=pick([2,3,4,5,10,12]);const E=m*9.81*h;
+   return {q:`How much gravitational potential energy does a ${m} kg mass gain when raised ${h} m? (g = 9.81)`,ru:`Какую потенциальную энергию получит груз ${m} kg, поднятый на ${h} m?`,o:opts(E,[m*h,m*9.81,m*h/9.81],"J"),e:`E<sub>p</sub> = m g h = ${m} × 9.81 × ${h} = ${fmt(E)} J.`,f:"E<sub>p</sub> = m g h"};}],
+ ["work",()=>{const ein=pick([500,800,1200,2000,5000]),eff=pick([0.6,0.7,0.75,0.8,0.85,0.9]);const out=ein*eff;
+   return {q:`A motor takes ${ein} W of electrical input and delivers ${fmt(out)} W of mechanical output. What is its efficiency?`,ru:`Мотор потребляет ${ein} W и выдаёт ${fmt(out)} W механической мощности. КПД?`,o:opts(eff*100,[ein/out*100,(1-eff)*100,out/10],"%"),e:`η = ${fmt(out)} ÷ ${ein} × 100% = ${fmt(eff*100)}%. Потери = ${fmt(ein-out)} W (в тепло).`,f:"η = P<sub>out</sub> / P<sub>in</sub> × 100%"};}],
+ ["work",()=>{const t1=pick([10,12,15,20,24]),k=pick([2,3,4]),n1=pick([600,900,1200,1750,1800]);const t2=t1*k,n2=n1*t1/t2;
+   return {q:`A ${t1}-tooth driver gear turning at ${n1} rpm drives a ${t2}-tooth gear. What is the speed of the driven gear?`,ru:`Ведущая шестерня ${t1} зубьев, ${n1} rpm, ведомая ${t2} зубьев. Скорость ведомой?`,o:opts(n2,[n1*t2/t1,n1,n1-t2],"rpm"),e:`n₂ = ${n1} × ${t1} ÷ ${t2} = ${fmt(n2)} rpm. Большая ведомая шестерня — медленнее, но с большим моментом.`,f:"n₂ = n₁ × T₁ / T₂"};}],
+ ["work",()=>{const La=pick([0.5,1,1.5,2,2.4]),Ll=pick([0.2,0.25,0.3,0.4,0.5]),L=pick([200,300,400,600,900]);const E=L*Ll/La;
+   return {q:`A lever has an effort arm of ${La} m and a load arm of ${Ll} m. What effort lifts a ${L} N load?`,ru:`Рычаг: плечо усилия ${La} m, плечо нагрузки ${Ll} m. Какое усилие поднимет ${L} N?`,o:opts(E,[L*La/Ll,L,L*Ll],"N"),e:`E × ${La} = ${L} × ${Ll} → E = ${fmt(L*Ll)} ÷ ${La} = ${fmt(E)} N. MA = ${fmt(La/Ll)}.`,f:"E × L<sub>E</sub> = L × L<sub>L</sub>"};}],
+ ["heat",()=>{const m=pick([0.5,1,2,3,5,10]),t1=pick([10,15,20]),t2=pick([40,50,60,80,90]);const Q=m*4186*(t2-t1);
+   return {q:`How much heat raises ${m} kg of water from ${t1} °C to ${t2} °C? (c = 4 186 J/kg·°C)`,ru:`Сколько тепла нужно, чтобы нагреть ${m} kg воды с ${t1} до ${t2} °C?`,o:opts(Q,[m*4186*t2,m*4186,m*(t2-t1)*418.6],"J"),e:`Q = m c ΔT = ${m} × 4186 × (${t2} − ${t1}) = ${m} × 4186 × ${t2-t1} = ${fmt(Q)} J.`,f:"Q = m c ΔT"};}],
+ ["fluid",()=>{const F=pick([200,300,600,900,1200,5000]),A=pick([0.02,0.04,0.05,0.1,0.2,0.5]);const P=F/A;
+   return {q:`A force of ${F} N acts on an area of ${A} m². What is the pressure?`,ru:`Сила ${F} N на площадь ${A} m². Давление?`,o:opts(P,[F*A,A/F*1e6,F/A/1000],"Pa"),e:`P = F ÷ A = ${F} ÷ ${A} = ${fmt(P)} Pa (= ${fmt(P/1000)} kPa).`,f:"P = F / A"};}],
+ ["fluid",()=>{const F1=pick([20,50,100,150]),A1=pick([1,2,4,5]),k=pick([10,20,25,50]);const A2=A1*k,F2=F1*k;
+   return {q:`In a hydraulic press, ${F1} N is applied to a ${A1} cm² piston. The output piston is ${A2} cm². What is the output force?`,ru:`Гидропресс: ${F1} N на поршень ${A1} cm². Большой поршень ${A2} cm². Выходная сила?`,o:opts(F2,[F1/k,F1*A2,F1+A2],"N"),e:`F₂ = F₁ × A₂ ÷ A₁ = ${F1} × ${A2} ÷ ${A1} = ${fmt(F2)} N.`,f:"F₁/A₁ = F₂/A₂"};}],
+ ["wave",()=>{const f=pick([20,50,60,170,340,500,680]),l=pick([0.5,1,2,4,5]);const v=f*l;
+   return {q:`A wave has a frequency of ${f} Hz and a wavelength of ${l} m. What is its speed?`,ru:`Частота ${f} Hz, длина волны ${l} m. Скорость волны?`,o:opts(v,[f/l,l/f,f+l],"m/s"),e:`v = f × λ = ${f} × ${l} = ${fmt(v)} m/s.`,f:"v = f λ"};}],
+ ["wave",()=>{const f=pick([60,88,100,150,300,600]);const l=3e8/(f*1e6);
+   return {q:`What is the wavelength of a ${f} MHz radio wave? (c = 3.00 × 10⁸ m/s)`,ru:`Длина волны радиоволны ${f} MHz?`,o:opts(l,[l*1000,l/1000,f/3],"m"),e:`λ = c ÷ f = 3.00×10⁸ ÷ (${f} × 10⁶) = ${fmt(l)} m. MHz = 10⁶ Hz.`,f:"λ = c / f"};}]
+];
+
+const DEEP_GEN = new Set([3,4,6,7,8,9,12,13,14,18,20,21,22]);
+GENS.forEach((g,i)=>{ g.deep = DEEP_GEN.has(i); });
+const BASIC_GENS = [
+ ["units",()=>{const L=pick([5,10,15,20,25,40,50,100]);const g=L/4.546;
+   return {q:`How many imperial gallons are in ${L} L? (1 imperial gallon = 4.546 L)`,ru:`Сколько имперских галлонов в ${L} L?`,o:opts(g,[L*4.546,L/3.785,L/4.546*2],"gal"),e:`${L} ÷ 4.546 = ${fmt(g)} gal. Галлон больше литра → число галлонов меньше.`,f:"gal = L ÷ 4.546"};}],
+ ["units",()=>{const k=pick([5,8,10,12,15,25,40,100]);const m=k/1.609;
+   return {q:`Convert ${k} km to miles. (1 mile = 1.609 km)`,ru:`Переведите ${k} km в мили.`,o:opts(m,[k*1.609,k/1.609*0.5,k+1.609],"mi"),e:`${k} ÷ 1.609 = ${fmt(m)} mi. Миля длиннее километра → миль меньше.`,f:"mi = km ÷ 1.609"};}],
+ ["units",()=>{const lb=pick([5,10,22,50,100,150,220]);const kg=lb/2.205;
+   return {q:`Convert ${lb} lb to kilograms. (1 kg = 2.205 lb)`,ru:`Переведите ${lb} lb в килограммы.`,o:opts(kg,[lb*2.205,lb/2.205*0.1,lb-2.205],"kg"),e:`${lb} ÷ 2.205 = ${fmt(kg)} kg.`,f:"kg = lb ÷ 2.205"};}],
+ ["units",()=>{const F=pick([32,50,68,77,86,95,104,212]);const C=(F-32)/1.8;
+   return {q:`Convert ${F} °F to degrees Celsius.`,ru:`Переведите ${F} °F в °C.`,o:opts(C,[(F-32)*1.8+0.5,F/1.8,(F+32)/1.8],"°C"),e:`°C = (${F} − 32) ÷ 1.8 = ${F-32} ÷ 1.8 = ${fmt(C)} °C.`,f:"°C = (°F − 32) ÷ 1.8"};}],
+ ["units",()=>{const s=pick([2,3,5,6,10]);const V=s**3;
+   return {q:`What is the volume of a cube with ${s} m sides?`,ru:`Объём куба со стороной ${s} m?`,o:opts(V,[s*s,s*3,s*s*6],"m³"),e:`V = ${s} × ${s} × ${s} = ${V} m³.`,f:"V = s³"};}],
+ ["units",()=>{const r=pick([150,200,250,300,400,550]),min=pick([1,2,3,5]);const W=r*min*60;
+   return {q:`A machine does ${r} ft·lb of work per second. How much work does it do in ${min} minute${min>1?"s":""}?`,ru:`Машина делает ${r} ft·lb в секунду. Сколько работы за ${min} мин?`,o:opts(W,[r*min,r*60,r*min*100],"ft·lb"),e:`${min} мин = ${min*60} s. ${r} × ${min*60} = ${fmt(W)} ft·lb.`,f:"Work = rate × time (в секундах)"};}],
+ ["units",()=>{const ft=pick([3,5,8,10,12,25,50,100]);const m=ft*0.3048;
+   return {q:`Convert ${ft} ft to metres. (1 ft = 0.3048 m)`,ru:`Переведите ${ft} ft в метры.`,o:opts(m,[ft/0.3048,ft*12,ft*3.281],"m"),e:`${ft} × 0.3048 = ${fmt(m)} m.`,f:"m = ft × 0.3048"};}],
+ ["work",()=>{const h=pick([8,12,16,20,24,6]);const d=h/4;
+   return {q:`Using the 4 : 1 ladder rule, how far from the wall should the base be for a ladder reaching ${h} ft high?`,ru:`По правилу лестницы 4 : 1 — на каком расстоянии от стены основание при высоте ${h} ft?`,o:opts(d,[h*4,h/2,h-4],"ft"),e:`Правило: 1 единица от стены на каждые 4 единицы высоты. ${h} ÷ 4 = ${fmt(d)} ft.`,f:"base = height ÷ 4"};}],
+ ["work",()=>{const F=pick([20,25,40,50,75,100]),d=pick([4,6,10,12,20,30]);const W=F*d;
+   return {q:`A force of ${F} lb moves a load ${d} ft. How much work is done?`,ru:`Сила ${F} lb перемещает груз на ${d} ft. Какая работа?`,o:opts(W,[F+d,F/d,W*12],"ft·lb"),e:`W = F × d = ${F} × ${d} = ${fmt(W)} ft·lb.`,f:"W = F × d"};}],
+ ["work",()=>{const m1=pick([40,50,60,80]),d1=pick([1,1.5,2]),m2=pick([20,30,40]);const d2=m1*d1/m2;
+   return {q:`A ${m1} kg person sits ${d1} m from a seesaw pivot. How far from the pivot must a ${m2} kg person sit to balance?`,ru:`${m1} kg сидит в ${d1} m от опоры качелей. Где сесть ${m2} kg для равновесия?`,o:opts(d2,[m2*d1/m1,d1,m1/m2],"m"),e:`${m1} × ${d1} = ${m2} × d → d = ${fmt(m1*d1)} ÷ ${m2} = ${fmt(d2)} m. Лёгкий сидит дальше.`,f:"m₁ × d₁ = m₂ × d₂"};}],
+ ["fluid",()=>{let m,V;do{m=pick([100,150,200,300,450,600]);V=pick([100,125,200,250,300,500]);}while(m===V);const r=m/V;
+   return {q:`An object has a mass of ${m} g and a volume of ${V} cm³. What is its density? Will it float in water?`,ru:`Масса ${m} g, объём ${V} cm³. Плотность? Будет ли плавать?`,o:[fmt(r)+" g/cm³ — "+(r<1?"floats":"sinks"),fmt(V/m)+" g/cm³ — "+(V/m<1?"floats":"sinks"),fmt(r)+" g/cm³ — "+(r<1?"sinks":"floats"),fmt(m*V)+" g/cm³ — sinks"],e:`ρ = m ÷ V = ${m} ÷ ${V} = ${fmt(r)} g/cm³. Плотность воды 1 g/cm³ → тело ${r<1?"плавает":"тонет"}.`,f:"ρ = m / V"};}],
+ ["circ",()=>{const a=pick([2,5,10,15,20]),b=pick([3,5,8,10,25]),c=pick([4,6,12,30]);const Rt=a+b+c;
+   return {q:`Three resistors of ${a} Ω, ${b} Ω and ${c} Ω are connected in series. What is the total resistance?`,ru:`${a}, ${b} и ${c} Ω последовательно. Общее сопротивление?`,o:opts(Rt,[1/(1/a+1/b+1/c),Rt/3,a*b*c],"Ω"),e:`В последовательной цепи сопротивления складываются: ${a} + ${b} + ${c} = ${Rt} Ω.`,f:"R<sub>T</sub> = R₁ + R₂ + R₃"};}]
+];
+BASIC_GENS.forEach(g=>{g.deep=false; GENS.push(g);});
+
+/* ---------- state ---------- */
+const store = { get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+let stats = store.get("e5sci_stats",{}); // topic -> {c,n}
+let wrong = new Set(store.get("e5sci_wrong",[]));
+let session = {c:0,n:0,streak:0};
+let mode = "bank", topics = new Set(store.get("e5sci_topics", Object.keys(TOPICS)).filter(k=>TOPICS[k]));
+if(!topics.size) topics = new Set(Object.keys(TOPICS));
+if(store.get("e5sci_topics_v",1)<2){ topics = new Set(Object.keys(TOPICS)); store.set("e5sci_topics_v",2); }
+let lvl = store.get("e5sci_lvl","base");
+const inLevel = i => lvl==="all" || !isDeep(i);
+let queue = [], current = null, answered = false;
+
+const $ = id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function renderChips(){
+  const box=$("chips"); box.innerHTML="";
+  const all=document.createElement("button"); all.className="chip"; all.textContent="Все темы";
+  all.setAttribute("aria-pressed", topics.size===Object.keys(TOPICS).length);
+  all.onclick=()=>{topics=new Set(Object.keys(TOPICS)); afterTopic()}; box.appendChild(all);
+  for(const [k,name] of Object.entries(TOPICS)){
+    const b=document.createElement("button"); b.className="chip"; b.textContent=name;
+    b.setAttribute("aria-pressed", topics.size!==Object.keys(TOPICS).length && topics.has(k));
+    b.onclick=()=>{ if(topics.size===Object.keys(TOPICS).length) topics=new Set([k]); else if(topics.has(k)){topics.delete(k); if(!topics.size) topics=new Set(Object.keys(TOPICS));} else topics.add(k); afterTopic(); };
+    box.appendChild(b);
+  }
+}
+function afterTopic(){ store.set("e5sci_topics",[...topics]); renderChips(); buildQueue(); next(); }
+
+function buildQueue(){
+  if(mode==="bank") queue = shuffle(BANK.map((x,i)=>i).filter(i=>topics.has(BANK[i][0]) && inLevel(i)));
+  else if(mode==="wrong") queue = shuffle([...wrong].filter(i=>BANK[i] && topics.has(BANK[i][0]) && inLevel(i)));
+  else queue = [];
+}
+
+function makeQuestion(){
+  if(mode==="gen"){
+    const pool=GENS.filter(g=>topics.has(g[0]) && (lvl==="all"||!g.deep)); if(!pool.length) return null;
+    const G=pick(pool); const g=G[1](); const correct=g.o[0];
+    return {id:null,t:G[0],q:g.q,ru:g.ru,o:shuffle(g.o.slice()),correct,e:g.e,f:g.f,gen:true,deep:G.deep};
+  }
+  if(!queue.length) return null;
+  const id=queue.shift(); const [t,q,ru,o,a,e,f]=BANK[id];
+  return {id,t,q,ru,o:shuffle(o.slice()),correct:o[a],e,f,deep:isDeep(id)};
+}
+
+function next(){
+  current=makeQuestion(); answered=false; const card=$("card"); card.innerHTML="";
+  if(!current){
+    const msg = mode==="wrong" ? "Ошибок по выбранным темам нет. Решайте «Банк задач» — неверные ответы попадут сюда." :
+                mode==="gen" ? "Для выбранных тем нет генератора задач. Выберите «Все темы»." :
+                "Вы прошли все задачи по выбранным темам. Нажмите, чтобы начать заново.";
+    const p=document.createElement("p"); p.className="empty"; p.textContent=msg; card.appendChild(p);
+    if(mode==="bank"){const b=document.createElement("button"); b.className="next"; b.style.alignSelf="center"; b.textContent="Начать заново"; b.onclick=()=>{buildQueue();next()}; card.appendChild(b);}
+    return;
+  }
+  const left = mode==="gen" ? "новые числа каждый раз" : `осталось ${queue.length}`;
+  card.insertAdjacentHTML("beforeend",`<div class="meta"><span class="tag">${TOPICS[current.t]}${current.deep?' · <span class="deepTag">углублённо</span>':''}</span><span>${left}</span></div>`);
+  const q=document.createElement("p"); q.className="q"; q.innerHTML=current.q; card.appendChild(q);
+  const ru=document.createElement("p"); ru.className="ru"; ru.textContent=current.ru; ru.hidden=true; card.appendChild(ru);
+  const box=document.createElement("div"); box.className="opts"; card.appendChild(box);
+  current.o.forEach((o,i)=>{
+    const b=document.createElement("button"); b.className="opt"; b.id="opt"+i;
+    b.innerHTML=`<span class="l">${"ABCD"[i]}</span><span>${o}</span>`;
+    b.onclick=()=>answer(i,b); box.appendChild(b);
+  });
+  const tools=document.createElement("div"); tools.className="tools";
+  const tr=document.createElement("button"); tr.className="ghost"; tr.textContent="Перевод на русский"; tr.onclick=()=>{ru.hidden=!ru.hidden};
+  tools.appendChild(tr);
+  if(current.f){ const h=document.createElement("button"); h.className="ghost"; h.textContent="Подсказка: формула";
+    const hint=document.createElement("div"); hint.className="hint"; hint.innerHTML=current.f; hint.hidden=true;
+    h.onclick=()=>{hint.hidden=!hint.hidden}; tools.appendChild(h); card.appendChild(tools); card.appendChild(hint);
+  } else card.appendChild(tools);
+}
+
+function answer(i,btn){
+  if(answered) return; answered=true;
+  const ok = current.o[i]===current.correct;
+  const btns=[...document.querySelectorAll(".opt")];
+  btns.forEach((b,j)=>{b.disabled=true; if(current.o[j]===current.correct) b.classList.add("ok");});
+  if(!ok) btn.classList.add("bad");
+  session.n++; if(ok){session.c++;session.streak++;} else session.streak=0;
+  const s=stats[current.t]||{c:0,n:0}; s.n++; if(ok) s.c++; stats[current.t]=s; store.set("e5sci_stats",stats);
+  if(current.id!==null){ if(ok && mode==="wrong") wrong.delete(current.id); if(!ok) wrong.add(current.id); store.set("e5sci_wrong",[...wrong]); }
+  const card=$("card");
+  const ex=document.createElement("div"); ex.className="expl";
+  ex.innerHTML=`<div class="verdict ${ok?"ok":"bad"}">${ok?"Верно":"Неверно — правильный ответ: "+current.correct}</div>
+    <p>${current.e}</p>${current.f?`<p class="fx">${current.f}</p>`:""}`;
+  card.appendChild(ex);
+  const n=document.createElement("button"); n.className="next"; n.id="nextBtn"; n.textContent="Следующая задача"; n.onclick=next; card.appendChild(n);
+  n.focus({preventScroll:true});
+  renderReadout(); renderGauges();
+}
+
+function renderReadout(){
+  $("rCorrect").textContent = `${session.c}/${session.n}`;
+  $("rAcc").textContent = session.n ? Math.round(session.c/session.n*100)+"%" : "—";
+  $("rStreak").textContent = session.streak;
+}
+function renderGauges(){
+  const g=$("gauges"); g.innerHTML="";
+  for(const [k,name] of Object.entries(TOPICS)){
+    const s=stats[k]||{c:0,n:0}; const pct=s.n?Math.round(s.c/s.n*100):0;
+    const total=BANK.filter((x,i)=>x[0]===k && inLevel(i)).length;
+    g.insertAdjacentHTML("beforeend",`<div class="g"><span class="n">${name}</span><span class="bar"><i style="width:${pct}%"></i></span>
+      <span class="s">${s.n?`${pct}% · ${s.c}/${s.n} верно`:`ещё не решали · ${total} задач`}</span></div>`);
+  }
+}
+function setMode(m){
+  mode=m; ["bank","gen","wrong"].forEach(x=>$("m-"+x).setAttribute("aria-pressed", x===m));
+  buildQueue(); next();
+}
+$("m-bank").onclick=()=>setMode("bank");
+$("m-gen").onclick=()=>setMode("gen");
+$("m-wrong").onclick=()=>setMode("wrong");
+function setLevel(v){ lvl=v; store.set("e5sci_lvl",v); $("lv-base").setAttribute("aria-pressed",v==="base"); $("lv-all").setAttribute("aria-pressed",v==="all"); buildQueue(); next(); renderGauges(); }
+$("lv-base").onclick=()=>setLevel("base");
+$("lv-all").onclick=()=>setLevel("all");
+$("lv-base").setAttribute("aria-pressed",lvl==="base"); $("lv-all").setAttribute("aria-pressed",lvl==="all");
+let armed=false;
+$("reset").onclick=e=>{
+  if(!armed){armed=true; e.target.textContent="Нажмите ещё раз, чтобы сбросить"; setTimeout(()=>{armed=false;e.target.textContent="Сбросить статистику"},3000); return;}
+  stats={}; wrong=new Set(); session={c:0,n:0,streak:0}; store.set("e5sci_stats",stats); store.set("e5sci_wrong",[]);
+  armed=false; e.target.textContent="Статистика сброшена"; renderReadout(); renderGauges(); if(mode==="wrong"){buildQueue();next();}
+};
+</script>
+
+<script src="rules.js"></script>
+<script src="rules_elec.js"></script>
+<script src="sol_elec.js"></script>
+<script src="rules_mech.js"></script>
+<script src="sol_mech.js"></script>
+<script src="rules_sci.js"></script>
+<script src="sol_sci.js"></script>
+<script src="rules_math.js"></script>
+<script src="sol_math.js"></script>
+<script src="rules_mill.js"></script>
+<script src="sol_mill.js"></script>
+<script src="more.js"></script>
+<script src="gens2.js"></script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body></html>
