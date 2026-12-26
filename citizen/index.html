@@ -134,7 +134,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <div class="foot"><span>Статистика хранится только на этом устройстве.</span><button class="reset" id="reset">Сбросить статистику</button></div>
     <div class="foot"><span id="bankInfo"></span><button class="reset" id="reload" style="color:var(--wire)">Загрузить другой файл</button></div>
   </section>
-  <div class="note"><span><b>На настоящем тесте:</b> 20 вопросов, 45 минут, нужно минимум 15 верных. Вопросы — по официальному учебнику Discover Canada.</span><span>Некоторые цифры в учебнике устарели. Для теста учи цифру из учебника, а нынешнее значение указано в пояснении.</span></div>
+  <div class="note"><span><b>На настоящем тесте:</b> 20 вопросов, 45 минут, нужно минимум 15 верных. Вопросы — по официальному учебнику Discover Canada.</span></div>
   </div>
 </div>
 <script>
@@ -180,7 +180,7 @@ function show(){
     const box=el("div","opts"); box.lang="en";
   o.forEach((x,i)=>{const b=el("button","opt");b.append(el("span","l","ABCD"[i]),el("span","",x));b.dataset.i=i;b.onclick=()=>answer(b);box.appendChild(b)});
   const tr=el("button","ghost","Перевод на русский"); tr.onclick=()=>{ru.hidden=!ru.hidden};
-  const tools=el("div","tools"); tools.appendChild(tr);
+  const tools=el("div","tools"); tools.appendChild(tr); tools.hidden=!ruText;
   card.append(ru,box,tools);
 }
 function answer(btn){
@@ -236,7 +236,7 @@ function useBank(data){
   const qs=data&&data.format==="buncitizen"&&data.questions;
   if(!Array.isArray(qs)||!qs.length||!qs.every(x=>x.id&&TOPICS[x.t]&&x.q&&Array.isArray(x.o)&&Array.isArray(x.a)&&x.a.length&&x.a.every(i=>i>=0&&i<x.o.length))) return false;
   BANK=qs; byId=new Map(qs.map(x=>[x.id,x])); wrong=new Set(store.get("wrong",[]).filter(id=>byId.has(id)));
-  $("bankInfo").textContent="Загружено вопросов: "+qs.length; $("loader").hidden=true; $("app").hidden=false;
+  $("bankInfo").textContent="Загружено вопросов: "+qs.length+" · версия файла "+(data.version||1); $("loader").hidden=true; $("app").hidden=false;
   renderReadout(); renderGauges(); start(); return true;
 }
 const fail=m=>{$("loadErr").textContent=m||"";$("loadErr").hidden=!m};
