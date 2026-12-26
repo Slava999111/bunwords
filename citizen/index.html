@@ -94,7 +94,7 @@ h2{font-family:var(--f-display);font-weight:500;font-size:22px;margin:0}
 .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px}
 .reset{font:500 13px var(--f-body);background:none;border:0;color:var(--bad);cursor:pointer;padding:0}
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .2s}.opt{transition:background .15s,border-color .15s}}
-.topicrow{display:flex;flex-direction:column;gap:8px}
+.appwrap{display:flex;flex-direction:column;gap:18px}
 .mode{flex:1 1 auto}
 .prog{height:6px;border-radius:3px;background:var(--chip);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--wire)}
@@ -108,6 +108,14 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <div class="eyebrow">Canadian Citizenship Test</div>
     <h1>Тест на <span>гражданство</span></h1>
   </header>
+  <section class="card" id="loader" hidden>
+    <p class="q">Вопросов пока нет</p>
+    <p style="margin:0">Нажми кнопку и выбери файл <b>BunCitizen-questions.json</b> в iCloud Drive (папка <b>BunCitizen data</b>). Это нужно сделать один раз.</p>
+    <button class="next" id="loadBtn" style="align-self:stretch">Загрузить файл с вопросами</button>
+  </section>
+  <input type="file" id="file" hidden>
+  <p class="verdict bad" id="loadErr" role="alert" style="margin:0;font-size:17px" hidden></p>
+  <div id="app" class="appwrap" hidden>
   <div class="modes" role="group" aria-label="Режим">
     <button class="mode" id="m-rand">Случайные</button>
     <button class="mode" id="m-topic">По темам</button>
@@ -124,10 +132,11 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <h2>Прогресс по темам</h2>
     <div class="gauges" id="gauges"></div>
     <div class="foot"><span>Статистика хранится только на этом устройстве.</span><button class="reset" id="reset">Сбросить статистику</button></div>
+    <div class="foot"><span id="bankInfo"></span><button class="reset" id="reload" style="color:var(--wire)">Загрузить другой файл</button></div>
   </section>
   <div class="note"><span><b>На настоящем тесте:</b> 20 вопросов, 45 минут, нужно минимум 15 верных. Вопросы — по официальному учебнику Discover Canada.</span><span>Некоторые цифры в учебнике устарели. Для теста учи цифру из учебника, а нынешнее значение указано в пояснении.</span></div>
+  </div>
 </div>
-<script src="bank.js"></script>
 <script>
 const TOPICS={rights:"Права и обязанности",who:"Кто мы",history:"История",modern:"Современная Канада",govern:"Устройство власти",elections:"Выборы",justice:"Правосудие",symbols:"Символы",economy:"Экономика",regions:"Регионы",tf:"True / False"};
 const ROUND=20, PASS=15;
@@ -135,17 +144,17 @@ const store={get(k,d){try{const v=localStorage.getItem("bcit_"+k);return v?JSON.
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-// id = текст вопроса: ошибки не сбиваются, если банк изменится
-const byQ=new Map(BANK.map(b=>[b[1],b]));
+// Вопросы не лежат на сайте: пользователь загружает свой файл, он хранится только на устройстве
+let BANK=[], byId=new Map();
 let mode=store.get("mode","rand"), topic=store.get("topic","rights");
-let stats=store.get("stats",{}), wrong=new Set(store.get("wrong",[]).filter(q=>byQ.has(q)));
+let stats=store.get("stats",{}), wrong=new Set();
 let session={c:0,n:0,streak:0}, queue=[], pos=0, score=0, answered=false;
 if(!TOPICS[topic]) topic="rights";
 
 function start(){
   pos=0; score=0;
-  if(mode==="rand") queue=shuffle(BANK.map(b=>b[1])).slice(0,ROUND);
-  else if(mode==="topic") queue=shuffle(BANK.filter(b=>b[0]===topic).map(b=>b[1]));
+  if(mode==="rand") queue=shuffle(BANK.map(b=>b.id)).slice(0,ROUND);
+  else if(mode==="topic") queue=shuffle(BANK.filter(b=>b.t===topic).map(b=>b.id));
   else queue=shuffle([...wrong]);
   ["rand","topic","wrong"].forEach(m=>$("m-"+m).setAttribute("aria-pressed",m===mode));
   $("m-wrong").textContent="Мои ошибки"+(wrong.size?" · "+wrong.size:"");
@@ -163,22 +172,21 @@ function show(){
   const card=$("card"); card.innerHTML=""; answered=false;
   if(!queue.length){card.appendChild(el("div","empty","Ошибок пока нет. Когда ответишь неверно, вопрос появится здесь."));return}
   if(pos>=queue.length) return finish();
-  const [t,q,ruText,o]=byQ.get(queue[pos]);
+  const {t,q,ru:ruText,o}=byId.get(queue[pos]);
   const meta=el("div","meta"); meta.append(el("span","tag",TOPICS[t]),el("span","",`${pos+1} / ${queue.length}`)); card.appendChild(meta);
   const pr=el("div","prog"), bar=el("i"); bar.style.width=pos/queue.length*100+"%"; pr.appendChild(bar); card.appendChild(pr);
   const h=el("p","q",q); h.lang="en"; card.appendChild(h);
   const ru=el("p","ru",ruText); ru.hidden=true;
-  const list=t==="tf"?["True","False"]:shuffle([...o]);
-  const box=el("div","opts"); box.lang="en";
-  list.forEach((x,i)=>{const b=el("button","opt");b.append(el("span","l","ABCD"[i]),el("span","",x));b.dataset.v=x;b.onclick=()=>answer(b);box.appendChild(b)});
+    const box=el("div","opts"); box.lang="en";
+  o.forEach((x,i)=>{const b=el("button","opt");b.append(el("span","l","ABCD"[i]),el("span","",x));b.dataset.i=i;b.onclick=()=>answer(b);box.appendChild(b)});
   const tr=el("button","ghost","Перевод на русский"); tr.onclick=()=>{ru.hidden=!ru.hidden};
   const tools=el("div","tools"); tools.appendChild(tr);
   card.append(ru,box,tools);
 }
 function answer(btn){
   if(answered) return; answered=true;
-  const id=queue[pos], [t,,,o,note]=byQ.get(id), ok=btn.dataset.v===o[0];
-  document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(b.dataset.v===o[0])b.classList.add("ok")});
+  const id=queue[pos], {t,o,a,note}=byId.get(id), ok=a.includes(+btn.dataset.i);
+  document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(a.includes(+b.dataset.i))b.classList.add("ok")});
   if(!ok) btn.classList.add("bad");
   session.n++; if(ok){session.c++;session.streak++;score++}else session.streak=0;
   const s=stats[t]||{c:0,n:0}; s.n++; if(ok)s.c++; stats[t]=s; store.set("stats",stats);
@@ -187,8 +195,8 @@ function answer(btn){
   $("m-wrong").textContent="Мои ошибки"+(wrong.size?" · "+wrong.size:"");
   const ex=el("div","expl"); ex.setAttribute("role","status");
   ex.append(el("div","verdict "+(ok?"ok":"bad"),ok?"✓ Верно":"✗ Неверно"));
-  if(!ok){const p=el("p","","Правильный ответ: ");p.appendChild(el("b","",o[0]));ex.appendChild(p)}
-  ex.appendChild(el("p","",note));
+  if(!ok){const p=el("p","","Правильный ответ: ");p.appendChild(el("b","",a.map(i=>t==="tf"?o[i]:"ABCD"[i]+" — "+o[i]).join("; ")));ex.appendChild(p)}
+  if(note) ex.appendChild(el("p","",note));
   const n=el("button","next",pos+1<queue.length?"Следующий вопрос":"Результат");
   n.onclick=()=>{pos++;show();window.scrollTo({top:$("card").getBoundingClientRect().top+scrollY-70})};
   $("card").append(ex,n); n.scrollIntoView({block:"nearest",behavior:"smooth"});
@@ -212,7 +220,7 @@ function renderGauges(){
   for(const [k,name] of Object.entries(TOPICS)){
     const s=stats[k]||{c:0,n:0}, pct=s.n?Math.round(s.c/s.n*100):0, b=el("button","g");
     const bar=el("span","bar"), i=el("i"); i.style.width=pct+"%"; bar.appendChild(i);
-    b.append(el("span","n",name),bar,el("span","s",s.n?`${pct}% · ${s.c}/${s.n} верно`:`вопросов: ${BANK.filter(x=>x[0]===k).length}`));
+    b.append(el("span","n",name),bar,el("span","s",s.n?`${pct}% · ${s.c}/${s.n} верно`:`вопросов: ${BANK.filter(x=>x.t===k).length}`));
     b.onclick=()=>{pickTopic(k);window.scrollTo({top:0,behavior:"smooth"})}; g.appendChild(b);
   }
 }
@@ -224,7 +232,24 @@ $("reset").onclick=e=>{
   armed=false; stats={}; wrong=new Set(); session={c:0,n:0,streak:0}; store.set("stats",{}); store.set("wrong",[]);
   renderReadout(); renderGauges(); start();
 };
-renderReadout(); renderGauges(); start();
+function useBank(data){
+  const qs=data&&data.format==="buncitizen"&&data.questions;
+  if(!Array.isArray(qs)||!qs.length||!qs.every(x=>x.id&&TOPICS[x.t]&&x.q&&Array.isArray(x.o)&&Array.isArray(x.a)&&x.a.length&&x.a.every(i=>i>=0&&i<x.o.length))) return false;
+  BANK=qs; byId=new Map(qs.map(x=>[x.id,x])); wrong=new Set(store.get("wrong",[]).filter(id=>byId.has(id)));
+  $("bankInfo").textContent="Загружено вопросов: "+qs.length; $("loader").hidden=true; $("app").hidden=false;
+  renderReadout(); renderGauges(); start(); return true;
+}
+const fail=m=>{$("loadErr").textContent=m||"";$("loadErr").hidden=!m};
+$("loadBtn").onclick=$("reload").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return; fail();
+  let text,data; try{text=await f.text();data=JSON.parse(text)}catch(err){return fail("Файл не читается. Выбери BunCitizen-questions.json.")}
+  if(!useBank(data)) return fail("Это не файл BunCitizen. Выбери BunCitizen-questions.json.");
+  try{localStorage.setItem("bcit_bank",text)}catch(err){fail("Вопросы загружены, но не сохранились на устройстве: после закрытия файл придётся выбрать снова.")}
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  window.scrollTo(0,0);
+};
+if(!useBank(store.get("bank",null))) $("loader").hidden=false;
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body></html>
